@@ -68,10 +68,85 @@ struct Course: Identifiable, Codable, Equatable {
     var id = UUID()
     var name: String
     var required: Int          // minimum attendances needed
-    var checks: [Bool]         // one checkbox per class
+    var checks: [Bool]         // one box per class: true = attended
+    var missed: [Int]? = nil   // indexes of classes marked as missed (the rest of the unticked ones haven't happened yet)
+
+    enum ClassState { case upcoming, attended, missed }
+
+    func state(_ i: Int) -> ClassState {
+        if checks[i] { return .attended }
+        return (missed ?? []).contains(i) ? .missed : .upcoming
+    }
+
+    /// Click cycles: not yet → attended → missed → not yet.
+    mutating func cycle(_ i: Int) {
+        var m = Set(missed ?? [])
+        switch state(i) {
+        case .upcoming: checks[i] = true; m.remove(i)
+        case .attended: checks[i] = false; m.insert(i)
+        case .missed: m.remove(i)
+        }
+        missed = m.isEmpty ? nil : m.sorted()
+    }
+
+    mutating func removeLastClass() {
+        guard !checks.isEmpty else { return }
+        checks.removeLast()
+        missed = missed?.filter { $0 < checks.count }
+        if missed?.isEmpty == true { missed = nil }
+    }
 
     var attended: Int { checks.filter { $0 }.count }
+    var missedCount: Int { (missed ?? []).filter { $0 < checks.count && !checks[$0] }.count }
+    var upcoming: Int { checks.count - attended - missedCount }
+    var needed: Int { max(required - attended, 0) }
     var reached: Bool { attended >= required }
+
+    enum Outlook: Equatable {
+        case reached                  // minimum already met
+        case comfortable(canMiss: Int)
+        case lastMiss                 // exactly one more class can be missed
+        case mustAttendAll(left: Int) // every remaining class is needed
+        case impossible(short: Int)   // even attending everything isn't enough
+    }
+
+    var outlook: Outlook {
+        if reached { return .reached }
+        let canMiss = upcoming - needed
+        if canMiss < 0 { return .impossible(short: -canMiss) }
+        if canMiss == 0 { return .mustAttendAll(left: upcoming) }
+        if canMiss == 1 { return .lastMiss }
+        return .comfortable(canMiss: canMiss)
+    }
+}
+
+extension Course.Outlook {
+    var text: String {
+        switch self {
+        case .reached: return "Minimum attendance reached!"
+        case .comfortable(let n): return "On track: you can still miss \(n) classes."
+        case .lastMiss: return "Careful: you can miss only 1 more class."
+        case .mustAttendAll(let n): return "You can't miss any more classes – attend all \(n) remaining."
+        case .impossible(let n): return "The minimum can't be reached anymore: even attending every remaining class leaves you \(n) short."
+        }
+    }
+    var icon: String {
+        switch self {
+        case .reached: return "checkmark.seal.fill"
+        case .comfortable: return "hand.thumbsup.fill"
+        case .lastMiss: return "exclamationmark.triangle.fill"
+        case .mustAttendAll: return "exclamationmark.octagon.fill"
+        case .impossible: return "xmark.octagon.fill"
+        }
+    }
+    /// Red for "no more misses" and "impossible", orange for the last miss.
+    var severity: Int {
+        switch self {
+        case .reached, .comfortable: return 0
+        case .lastMiss: return 1
+        case .mustAttendAll, .impossible: return 2
+        }
+    }
 }
 
 struct TaskItem: Identifiable, Codable, Equatable {

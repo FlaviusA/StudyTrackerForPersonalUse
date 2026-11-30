@@ -103,9 +103,10 @@ struct ExportMenu: View {
     }
 
     private func attendance() {
-        var rows = [["subject", "attended", "required", "total_classes", "minimum_reached"]]
+        var rows = [["subject", "attended", "missed", "still_to_come", "required", "total_classes", "minimum_reached", "status"]]
         for c in store.courses {
-            rows.append([c.name, "\(c.attended)", "\(c.required)", "\(c.checks.count)", c.reached ? "yes" : "no"])
+            rows.append([c.name, "\(c.attended)", "\(c.missedCount)", "\(c.upcoming)", "\(c.required)", "\(c.checks.count)",
+                         c.reached ? "yes" : "no", c.outlook.text])
         }
         CSV.save(name: "attendance.csv", rows: rows)
     }

@@ -170,8 +170,11 @@ struct AttendanceOverview: View {
                         }
                         ProgressView(value: Double(min(c.attended, c.required)), total: Double(max(c.required, 1)))
                             .tint(c.reached ? .green : .accentColor)
-                        Text("\(c.attended) of \(total) classes attended (\(c.attended * 100 / total)%) · you can miss up to \(max(c.checks.count - c.required, 0)) classes in total")
+                        Text("\(c.attended) of \(total) classes attended (\(c.attended * 100 / total)%) · \(c.missedCount) missed · \(c.upcoming) still to come")
                             .font(.caption).foregroundStyle(.secondary)
+                        Label(c.outlook.text, systemImage: c.outlook.icon)
+                            .font(.caption.bold())
+                            .foregroundStyle(c.outlook.severity == 2 ? .red : c.outlook.severity == 1 ? .orange : .green)
                     }
                     .padding(12)
                     .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))

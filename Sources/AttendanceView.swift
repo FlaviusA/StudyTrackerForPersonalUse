@@ -22,7 +22,12 @@ struct AttendanceView: View {
                             Text("\(c.attended) / \(c.required) required").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if c.reached { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
+                        if c.reached {
+                            Image(systemName: "checkmark.seal.fill").foregroundStyle(.green)
+                        } else if c.outlook.severity > 0 {
+                            Image(systemName: c.outlook.icon).foregroundStyle(c.outlook.severity == 2 ? .red : .orange)
+                                .help(c.outlook.text)
+                        }
                     }
                     .tag(c.id)
                 }
@@ -83,24 +88,24 @@ struct CourseDetail: View {
                     Stepper("Required: \(course.required)", value: $course.required, in: 1...200)
                         .fixedSize()
                 }
-                if course.reached {
-                    Label("Minimum attendance reached!", systemImage: "checkmark.seal.fill")
-                        .foregroundStyle(.green).font(.headline)
-                } else {
-                    Text("\(course.required - course.attended) more to reach the minimum")
-                        .foregroundStyle(.secondary)
+                outlookBanner
+
+                HStack(spacing: 16) {
+                    countLabel("Attended", course.attended, .green)
+                    countLabel("Missed", course.missedCount, .red)
+                    countLabel("Still to come", course.upcoming, .secondary)
+                    countLabel("Still needed", course.needed, .primary)
                 }
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: 10)], spacing: 10) {
-                    ForEach(course.checks.indices, id: \.self) { i in
-                        Toggle(isOn: $course.checks[i]) { Text("\(i + 1)").monospacedDigit() }
-                            .toggleStyle(.checkbox)
-                    }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 8)], spacing: 8) {
+                    ForEach(course.checks.indices, id: \.self) { i in classBox(i) }
                 }
+                Text("Click a class to cycle: not yet → ✓ attended → ✗ missed → not yet.")
+                    .font(.caption).foregroundStyle(.secondary)
 
                 HStack {
                     Button { course.checks.append(false) } label: { Label("Add class", systemImage: "plus") }
-                    Button { if !course.checks.isEmpty { course.checks.removeLast() } } label: {
+                    Button { course.removeLastClass() } label: {
                         Label("Remove last", systemImage: "minus")
                     }
                     Text("\(course.checks.count) classes total").foregroundStyle(.secondary)
@@ -111,6 +116,45 @@ struct CourseDetail: View {
         .confirmationDialog("Delete \(course.name)?", isPresented: $confirmDelete) {
             Button("Delete", role: .destructive, action: onDelete)
         }
+    }
+
+    private var outlookColor: Color {
+        switch course.outlook.severity { case 2: return .red; case 1: return .orange; default: return .green }
+    }
+
+    private var outlookBanner: some View {
+        Label(course.outlook.text, systemImage: course.outlook.icon)
+            .font(.headline)
+            .foregroundStyle(outlookColor)
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(outlookColor.opacity(course.outlook.severity == 2 ? 0.16 : 0.1), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(outlookColor.opacity(course.outlook.severity == 2 ? 0.7 : 0), lineWidth: 1))
+    }
+
+    private func countLabel(_ title: String, _ n: Int, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("\(n)").font(.title3.bold()).foregroundStyle(color).monospacedDigit()
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func classBox(_ i: Int) -> some View {
+        let state = course.state(i)
+        let color: Color = state == .attended ? .green : state == .missed ? .red : .secondary
+        return Button { course.cycle(i) } label: {
+            VStack(spacing: 2) {
+                Image(systemName: state == .attended ? "checkmark" : state == .missed ? "xmark" : "circle.dotted")
+                    .font(.system(size: 14, weight: .bold))
+                Text("\(i + 1)").font(.caption2).monospacedDigit()
+            }
+            .foregroundStyle(color)
+            .frame(width: 52, height: 44)
+            .background(color.opacity(state == .upcoming ? 0.08 : 0.15), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(color.opacity(state == .upcoming ? 0.25 : 0.6), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .help("Class \(i + 1): \(state == .attended ? "attended" : state == .missed ? "missed" : "not yet")")
     }
 }
 
