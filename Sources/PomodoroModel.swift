@@ -88,6 +88,9 @@ final class PomodoroModel: ObservableObject {
         guard !running else { return }
         endDate = Date().addingTimeInterval(remaining)
         running = true
+        let next: PomodoroPhase = phase == .focus
+            ? ((completedFocus + 1) % max(cycles, 1) == 0 ? .longBreak : .shortBreak) : .focus
+        Notifier.shared.schedulePomodoro(at: endDate!, finished: phase.rawValue, next: next.rawValue)
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
     }
 
@@ -95,15 +98,18 @@ final class PomodoroModel: ObservableObject {
         guard running else { return }
         tick()
         stopTimer()
+        Notifier.shared.cancelPomodoro()
     }
 
     func reset() {
         stopTimer()
+        Notifier.shared.cancelPomodoro()
         remaining = duration(phase)
     }
 
     func skip() {
         stopTimer()
+        Notifier.shared.cancelPomodoro()
         advance(logging: false)
     }
 

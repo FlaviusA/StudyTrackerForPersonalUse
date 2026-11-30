@@ -192,7 +192,7 @@ struct ActivityLogView: View {
     var body: some View {
         let today = entries.filter { cal.isDateInToday($0.date) }
         let week = cal.dateInterval(of: .weekOfYear, for: Date())!
-        let thisWeek = entries.filter { week.contains($0.date) }
+        let thisWeek = entries.filter { week.includes($0.date) }
         let best = days.map { (day: $0.day, total: total($0.items)) }.max { $0.total < $1.total }
 
         VStack(spacing: 0) {
@@ -251,7 +251,7 @@ struct ActivityLogView: View {
         var a = draft
         if kind == .sport { a.sport = a.sport?.trimmingCharacters(in: .whitespaces) }
         a.id = UUID()
-        store.activities.append(a)
+        store.logActivities([a])
         // Keep the amounts for quick repeat logging; reset time to now and clear the note.
         draft.id = UUID(); draft.date = Date(); draft.note = ""
     }
@@ -300,6 +300,8 @@ struct SportOverviewView: View {
                     Text("90 days").tag(90)
                 }
                 .pickerStyle(.segmented).fixedSize()
+
+                RecordsGrid()
 
                 HStack(spacing: 12) {
                     statCard("Active days", "\(rangeActive.count) / \(rangeDays)")

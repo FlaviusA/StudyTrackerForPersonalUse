@@ -7,30 +7,43 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0CCFF89356BAFE1224418A10 /* LifeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372D110B7AF3154E7FB14C22 /* LifeViews.swift */; };
 		146389823A644709BC4FB9B2 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26D7C4D678C0BADA5A59CF70 /* OverviewView.swift */; };
 		1788E5229E997E5A0B73FE15 /* DurationPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12D89FBCE7201B77C8067425 /* DurationPicker.swift */; };
 		18ABA3CDB78C03187F439A8C /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 121492B89BE16573A1A0F2BA /* ContentView.swift */; };
 		1A224018B21A294AED5ACED6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 288409093C04B93AD57A54DB /* Assets.xcassets */; };
+		264FF87A02A5065803978215 /* MenuBarAndSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4287614BE884EE628F097FC1 /* MenuBarAndSettings.swift */; };
 		2DDE62A322BEDF7D5C02EE39 /* SportModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B7BE69E9A801D82FF331BE /* SportModels.swift */; };
+		34C57538BDA3B45649CAE82C /* Growth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95F7120BCDD17E3F88D1176A /* Growth.swift */; };
 		3C40D861D3547C91F8D30C95 /* SportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAFC2A9B70EE0E427A06FB4 /* SportViews.swift */; };
+		405C47104332F7530D1457C9 /* ExamsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C88C67C8738234AF6C321D4C /* ExamsView.swift */; };
 		44B968B7B85526619DD89944 /* CSVExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = E58F3736A175E63FA215EA19 /* CSVExport.swift */; };
 		48EB24D8C5289E66C04B1944 /* AttendanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CE499EE9EC41BF96E52E3EA /* AttendanceView.swift */; };
+		4A66E720B52015B3AC8FE7C9 /* Recurrence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4575D4F10243FBF44294257C /* Recurrence.swift */; };
 		4FB69810591A794D3017738D /* TimeAuditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E4AFECFFD7167AEBCF9BCF0 /* TimeAuditView.swift */; };
 		5842C28F8C263DFA3B2489BC /* LevelUpYourLifeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67440C7F9DE1AFFAC1BF2FE2 /* LevelUpYourLifeApp.swift */; };
 		5E0CFDB6525D4925CE06EFEA /* SortMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 226714D18A2C05B74DAA428D /* SortMenu.swift */; };
 		81B38195A989A6F11E65CBC9 /* TasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BDD9924056BD6B8E8EBA78B /* TasksView.swift */; };
+		86FE6B9DC43C88C8AB51AD18 /* RemindersSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4659F70F5FA61B29E082CA27 /* RemindersSync.swift */; };
+		87959A8FA3FC87CB898E56B1 /* GradesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033DE70CC62D82C244AC01E9 /* GradesView.swift */; };
 		8EE37602EFE0434872D1659A /* PomodoroModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB8C311610D14675067C3295 /* PomodoroModel.swift */; };
 		96B8E8860526418C65F41806 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7318C71D562B3F0562573B37 /* Models.swift */; };
+		9F26791F4C1E456D0C71CC07 /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A87B5B325120D44F07165D /* CalendarView.swift */; };
+		AE12BCAC21223E502FCDD095 /* WeeklyReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67F105079F0BDB8694770FCD /* WeeklyReviewView.swift */; };
 		B1D9E6C77182DB25BA8B1845 /* PomodoroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA7E2EAC6926D8DEDDDC5045 /* PomodoroView.swift */; };
 		B402D3597F7AB991D02CBED4 /* ScreenshotImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04566A69FDB81594036A180F /* ScreenshotImport.swift */; };
 		B916217AF2D5FABB20C566F6 /* Units.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C84DC65611C16BEE2803A5 /* Units.swift */; };
 		BB0B1848FE77FFAFFB5AD6CE /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F794E11DEC71E1E0F9BF7F /* StatsView.swift */; };
+		BC9C02FA4ECCE52F8A268FAC /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = A070D7F6F4B7ADB7641B2E4F /* Notifier.swift */; };
+		DA7DB7D722A06F9A479759F5 /* WorkoutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74392F2706EBCC983EABBD05 /* WorkoutsView.swift */; };
 		EC16B50EA7565FD3005CC6D3 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFA1EF48BB3CAE286A0FB4DC /* Store.swift */; };
 		ECE5675D70E36C1AE06C1225 /* StudyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9470B626D172A2C6176E7E1 /* StudyView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		033DE70CC62D82C244AC01E9 /* GradesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GradesView.swift; sourceTree = "<group>"; };
 		04566A69FDB81594036A180F /* ScreenshotImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotImport.swift; sourceTree = "<group>"; };
+		07A87B5B325120D44F07165D /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
 		121492B89BE16573A1A0F2BA /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		12D89FBCE7201B77C8067425 /* DurationPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DurationPicker.swift; sourceTree = "<group>"; };
 		1CE499EE9EC41BF96E52E3EA /* AttendanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttendanceView.swift; sourceTree = "<group>"; };
@@ -38,13 +51,22 @@
 		26D7C4D678C0BADA5A59CF70 /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
 		288409093C04B93AD57A54DB /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2E4AFECFFD7167AEBCF9BCF0 /* TimeAuditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimeAuditView.swift; sourceTree = "<group>"; };
+		372D110B7AF3154E7FB14C22 /* LifeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeViews.swift; sourceTree = "<group>"; };
+		4287614BE884EE628F097FC1 /* MenuBarAndSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarAndSettings.swift; sourceTree = "<group>"; };
+		4575D4F10243FBF44294257C /* Recurrence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Recurrence.swift; sourceTree = "<group>"; };
+		4659F70F5FA61B29E082CA27 /* RemindersSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersSync.swift; sourceTree = "<group>"; };
 		4BDD9924056BD6B8E8EBA78B /* TasksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksView.swift; sourceTree = "<group>"; };
 		67440C7F9DE1AFFAC1BF2FE2 /* LevelUpYourLifeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelUpYourLifeApp.swift; sourceTree = "<group>"; };
+		67F105079F0BDB8694770FCD /* WeeklyReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyReviewView.swift; sourceTree = "<group>"; };
 		7318C71D562B3F0562573B37 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		74392F2706EBCC983EABBD05 /* WorkoutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutsView.swift; sourceTree = "<group>"; };
 		91F794E11DEC71E1E0F9BF7F /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
+		95F7120BCDD17E3F88D1176A /* Growth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Growth.swift; sourceTree = "<group>"; };
+		A070D7F6F4B7ADB7641B2E4F /* Notifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifier.swift; sourceTree = "<group>"; };
 		AAAFC2A9B70EE0E427A06FB4 /* SportViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SportViews.swift; sourceTree = "<group>"; };
 		AB8C311610D14675067C3295 /* PomodoroModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PomodoroModel.swift; sourceTree = "<group>"; };
 		BA7E2EAC6926D8DEDDDC5045 /* PomodoroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PomodoroView.swift; sourceTree = "<group>"; };
+		C88C67C8738234AF6C321D4C /* ExamsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExamsView.swift; sourceTree = "<group>"; };
 		C9470B626D172A2C6176E7E1 /* StudyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyView.swift; sourceTree = "<group>"; };
 		CFA1EF48BB3CAE286A0FB4DC /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		D1B7BE69E9A801D82FF331BE /* SportModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SportModels.swift; sourceTree = "<group>"; };
@@ -59,14 +81,23 @@
 			children = (
 				288409093C04B93AD57A54DB /* Assets.xcassets */,
 				1CE499EE9EC41BF96E52E3EA /* AttendanceView.swift */,
+				07A87B5B325120D44F07165D /* CalendarView.swift */,
 				121492B89BE16573A1A0F2BA /* ContentView.swift */,
 				E58F3736A175E63FA215EA19 /* CSVExport.swift */,
 				12D89FBCE7201B77C8067425 /* DurationPicker.swift */,
+				C88C67C8738234AF6C321D4C /* ExamsView.swift */,
+				033DE70CC62D82C244AC01E9 /* GradesView.swift */,
+				95F7120BCDD17E3F88D1176A /* Growth.swift */,
 				67440C7F9DE1AFFAC1BF2FE2 /* LevelUpYourLifeApp.swift */,
+				372D110B7AF3154E7FB14C22 /* LifeViews.swift */,
+				4287614BE884EE628F097FC1 /* MenuBarAndSettings.swift */,
 				7318C71D562B3F0562573B37 /* Models.swift */,
+				A070D7F6F4B7ADB7641B2E4F /* Notifier.swift */,
 				26D7C4D678C0BADA5A59CF70 /* OverviewView.swift */,
 				AB8C311610D14675067C3295 /* PomodoroModel.swift */,
 				BA7E2EAC6926D8DEDDDC5045 /* PomodoroView.swift */,
+				4575D4F10243FBF44294257C /* Recurrence.swift */,
+				4659F70F5FA61B29E082CA27 /* RemindersSync.swift */,
 				04566A69FDB81594036A180F /* ScreenshotImport.swift */,
 				226714D18A2C05B74DAA428D /* SortMenu.swift */,
 				D1B7BE69E9A801D82FF331BE /* SportModels.swift */,
@@ -77,6 +108,8 @@
 				4BDD9924056BD6B8E8EBA78B /* TasksView.swift */,
 				2E4AFECFFD7167AEBCF9BCF0 /* TimeAuditView.swift */,
 				D5C84DC65611C16BEE2803A5 /* Units.swift */,
+				67F105079F0BDB8694770FCD /* WeeklyReviewView.swift */,
+				74392F2706EBCC983EABBD05 /* WorkoutsView.swift */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -166,13 +199,22 @@
 			files = (
 				48EB24D8C5289E66C04B1944 /* AttendanceView.swift in Sources */,
 				44B968B7B85526619DD89944 /* CSVExport.swift in Sources */,
+				9F26791F4C1E456D0C71CC07 /* CalendarView.swift in Sources */,
 				18ABA3CDB78C03187F439A8C /* ContentView.swift in Sources */,
 				1788E5229E997E5A0B73FE15 /* DurationPicker.swift in Sources */,
+				405C47104332F7530D1457C9 /* ExamsView.swift in Sources */,
+				87959A8FA3FC87CB898E56B1 /* GradesView.swift in Sources */,
+				34C57538BDA3B45649CAE82C /* Growth.swift in Sources */,
 				5842C28F8C263DFA3B2489BC /* LevelUpYourLifeApp.swift in Sources */,
+				0CCFF89356BAFE1224418A10 /* LifeViews.swift in Sources */,
+				264FF87A02A5065803978215 /* MenuBarAndSettings.swift in Sources */,
 				96B8E8860526418C65F41806 /* Models.swift in Sources */,
+				BC9C02FA4ECCE52F8A268FAC /* Notifier.swift in Sources */,
 				146389823A644709BC4FB9B2 /* OverviewView.swift in Sources */,
 				8EE37602EFE0434872D1659A /* PomodoroModel.swift in Sources */,
 				B1D9E6C77182DB25BA8B1845 /* PomodoroView.swift in Sources */,
+				4A66E720B52015B3AC8FE7C9 /* Recurrence.swift in Sources */,
+				86FE6B9DC43C88C8AB51AD18 /* RemindersSync.swift in Sources */,
 				B402D3597F7AB991D02CBED4 /* ScreenshotImport.swift in Sources */,
 				5E0CFDB6525D4925CE06EFEA /* SortMenu.swift in Sources */,
 				2DDE62A322BEDF7D5C02EE39 /* SportModels.swift in Sources */,
@@ -183,6 +225,8 @@
 				81B38195A989A6F11E65CBC9 /* TasksView.swift in Sources */,
 				4FB69810591A794D3017738D /* TimeAuditView.swift in Sources */,
 				B916217AF2D5FABB20C566F6 /* Units.swift in Sources */,
+				AE12BCAC21223E502FCDD095 /* WeeklyReviewView.swift in Sources */,
+				DA7DB7D722A06F9A479759F5 /* WorkoutsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -264,6 +308,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = levelUpYourLife;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "levelUpYourLife adds your events and tasks to Reminders so you get notified.";
+				INFOPLIST_KEY_NSRemindersUsageDescription = "levelUpYourLife adds your events and tasks to Reminders so you get notified.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -288,6 +334,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = levelUpYourLife;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "levelUpYourLife adds your events and tasks to Reminders so you get notified.";
+				INFOPLIST_KEY_NSRemindersUsageDescription = "levelUpYourLife adds your events and tasks to Reminders so you get notified.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

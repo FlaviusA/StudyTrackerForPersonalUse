@@ -4,12 +4,40 @@ import SwiftUI
 struct LevelUpYourLifeApp: App {
     @StateObject private var store = Store()
     @StateObject private var pomo = PomodoroModel()
+    @AppStorage("menubar.show") private var showMenuBar = true
+
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: "main") {
             ContentView()
                 .environmentObject(store)
                 .environmentObject(pomo)
-                .frame(minWidth: 820, minHeight: 560)
+                .frame(minWidth: 860, minHeight: 580)
+                .onAppear {
+                    pomo.store = store
+                    Notifier.shared.start()
+                    store.onChange = { [weak store] in if let store { Notifier.shared.refresh(store: store) } }
+                    Notifier.shared.refresh(store: store)
+                }
+        }
+        .commands {
+            CommandGroup(replacing: .importExport) {
+                Button("Export Backup…") { Backup.export(store) }
+                Button("Restore from Backup…") { Backup.restore(store) }
+            }
+        }
+
+        // Only write the setting when it really changes: macOS reports the status item's visibility back on every
+        // update, and writing the same value again re-renders the app, which updates the item again (endless loop).
+        MenuBarExtra(isInserted: Binding(get: { showMenuBar },
+                                         set: { if $0 != showMenuBar { showMenuBar = $0 } })) {
+            MenuBarTimerView().environmentObject(pomo)
+        } label: {
+            MenuBarLabel(pomo: pomo)
+        }
+        .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView().environmentObject(store)
         }
     }
 }

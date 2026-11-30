@@ -1,0 +1,148 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+
+// MARK: - Menu-bar Pomodoro
+
+struct MenuBarLabel: View {
+    @ObservedObject var pomo: PomodoroModel
+    var body: some View {
+        let t = Int(ceil(pomo.remaining))
+        if pomo.running || pomo.remaining < pomo.duration(pomo.phase) {
+            Text(String(format: "%@ %02d:%02d", pomo.phase == .focus ? "◉" : "☕︎", t / 60, t % 60)).monospacedDigit()
+        } else {
+            Image(systemName: "timer")
+        }
+    }
+}
+
+struct MenuBarTimerView: View {
+    @EnvironmentObject var pomo: PomodoroModel
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        let t = Int(ceil(pomo.remaining))
+        VStack(alignment: .leading, spacing: 10) {
+            Text(pomo.phase.rawValue).font(.headline).foregroundStyle(pomo.phase.color)
+            Text(String(format: "%02d:%02d", t / 60, t % 60))
+                .font(.system(size: 40, weight: .semibold, design: .rounded)).monospacedDigit()
+            ProgressView(value: pomo.progress).tint(pomo.phase.color)
+            if pomo.logToStudy {
+                Text("Logs to: \(pomo.subject.isEmpty ? "Focus session" : pomo.subject)")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                Button(pomo.running ? "Pause" : "Start") { pomo.running ? pomo.pause() : pomo.start() }
+                    .buttonStyle(.borderedProminent)
+                Button("Reset") { pomo.reset() }
+                Button("Skip") { pomo.skip() }
+            }
+            Divider()
+            Button("Open levelUpYourLife") {
+                openWindow(id: "main")
+                NSApp.activate(ignoringOtherApps: true)
+            }
+            .buttonStyle(.borderless)
+            Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.borderless)
+        }
+        .padding(14)
+        .frame(width: 240)
+    }
+}
+
+// MARK: - Backup
+
+enum Backup {
+    static func export(_ store: Store) {
+        guard let data = store.backupData() else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "levelUpYourLife-backup-\(dayKey(Date())).json"
+        panel.message = "Save a backup of all your data"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try data.write(to: url, options: .atomic) } catch { NSAlert(error: error).runModal() }
+    }
+
+    static func restore(_ store: Store) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.message = "Choose a levelUpYourLife backup"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let confirm = NSAlert()
+        confirm.messageText = "Replace all data with this backup?"
+        confirm.informativeText = "Your current data is saved first as “data-before-restore-….json” in the app's data folder, so this can be undone."
+        confirm.addButton(withTitle: "Restore")
+        confirm.addButton(withTitle: "Cancel")
+        guard confirm.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try store.restore(from: try Data(contentsOf: url))
+        } catch {
+            let a = NSAlert()
+            a.messageText = "That file isn't a levelUpYourLife backup."
+            a.informativeText = error.localizedDescription
+            a.runModal()
+        }
+    }
+}
+
+// MARK: - Settings window (⌘,)
+
+struct SettingsView: View {
+    @EnvironmentObject var store: Store
+    @AppStorage("menubar.show") private var showMenuBar = true
+    @AppStorage(Notifier.kPomodoro) private var notifPomodoro = true
+    @AppStorage(Notifier.kNudge) private var notifNudge = true
+    @AppStorage(Notifier.kNudgeMinutes) private var nudgeMinutes = 20 * 60
+    @AppStorage(Notifier.kWaste) private var notifWaste = true
+    @AppStorage(Notifier.kGoals) private var notifGoals = true
+    @AppStorage(Notifier.kExams) private var notifExams = true
+    @AppStorage(Notifier.kWeekly) private var notifWeekly = true
+
+    private var nudgeTime: Binding<Date> {
+        Binding(get: { Calendar.current.date(byAdding: .minute, value: nudgeMinutes, to: Calendar.current.startOfDay(for: Date()))! },
+                set: { let c = Calendar.current.dateComponents([.hour, .minute], from: $0); nudgeMinutes = (c.hour ?? 20) * 60 + (c.minute ?? 0) })
+    }
+
+    var body: some View {
+        TabView {
+            Form {
+                Toggle("Show Pomodoro timer in the menu bar", isOn: $showMenuBar)
+                LabeledContent("XP rules") { Text(Levels.rules).font(.caption).foregroundStyle(.secondary) }
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("General", systemImage: "gearshape") }
+
+            Form {
+                Toggle("When a Pomodoro phase ends", isOn: $notifPomodoro)
+                Toggle("Daily reminder if no study is logged", isOn: $notifNudge)
+                if notifNudge {
+                    DatePicker("Reminder time", selection: nudgeTime, displayedComponents: .hourAndMinute)
+                }
+                Toggle("At 80% and 100% of the weekly wasted-time limit", isOn: $notifWaste)
+                Toggle("When a goal is reached", isOn: $notifGoals)
+                Toggle("Exams: one week and one day before (9:00)", isOn: $notifExams)
+                Toggle("Weekly review ready (Sundays 19:00)", isOn: $notifWeekly)
+                Button("Send a test notification") { Notifier.shared.sendTest() }
+                Text("If nothing appears, allow levelUpYourLife in System Settings → Notifications.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("Notifications", systemImage: "bell") }
+            .onChange(of: notifNudge) { Notifier.shared.refresh(store: store) }
+            .onChange(of: nudgeMinutes) { Notifier.shared.refresh(store: store) }
+            .onChange(of: notifExams) { Notifier.shared.refresh(store: store) }
+            .onChange(of: notifWeekly) { Notifier.shared.refresh(store: store) }
+
+            Form {
+                Text("A backup is one file with all your study, sport, life, calendar and settings data.")
+                    .foregroundStyle(.secondary)
+                Button("Export backup…") { Backup.export(store) }
+                Button("Restore from backup…") { Backup.restore(store) }
+                Button("Show data folder in Finder") { NSWorkspace.shared.open(Store.folder) }
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("Backup", systemImage: "externaldrive") }
+        }
+        .frame(width: 520, height: 400)
+    }
+}

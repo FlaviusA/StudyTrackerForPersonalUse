@@ -6,41 +6,104 @@ final class Store: ObservableObject {
     @Published var tasks: [TaskItem] = [] { didSet { save() } }
     @Published var waste: [WasteEntry] = [] { didSet { save() } }
     @Published var activities: [Activity] = [] { didSet { save() } }
+    @Published var events: [CalendarEvent] = [] { didSet { save() } }
+    @Published var goals: [Goal] = [] { didSet { save() } }
+    @Published var habits: [Habit] = [] { didSet { save() } }
+    @Published var grades: [GradeItem] = [] { didSet { save() } }
+    @Published var templates: [WorkoutTemplate] = [] { didSet { save() } }
+    @Published var exams: [Exam] = [] { didSet { save() } }
+    @Published var weekNotes: [String: String] = [:] { didSet { save() } }   // week-start day key → reflection
 
-    private struct Payload: Codable {
-        var sessions: [StudySession]
-        var courses: [Course]
+    /// Short message shown at the top of the window (e.g. a new personal record). Not saved.
+    @Published var banner: String?
+
+    /// Called after every save, so notifications can react to new data.
+    var onChange: (() -> Void)?
+    private var loading = false
+
+    /// Everything the app stores. Every field is optional so older files and backups still load.
+    struct Payload: Codable {
+        var sessions: [StudySession]?
+        var courses: [Course]?
         var tasks: [TaskItem]?
         var waste: [WasteEntry]?
         var activities: [Activity]?
+        var events: [CalendarEvent]?
+        var goals: [Goal]?
+        var habits: [Habit]?
+        var grades: [GradeItem]?
+        var templates: [WorkoutTemplate]?
+        var exams: [Exam]?
+        var weekNotes: [String: String]?
     }
 
-    private let url: URL = {
+    static let folder: URL = {
+        // Folder name kept from the original "Study Tracker" app so existing data still loads.
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            // Folder name kept from the original "Study Tracker" app so existing data still loads.
             .appendingPathComponent("StudyTracker", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("data.json")
+        return dir
     }()
+    private let url = Store.folder.appendingPathComponent("data.json")
 
     init() {
         if let data = try? Data(contentsOf: url),
            let p = try? JSONDecoder().decode(Payload.self, from: data) {
-            sessions = p.sessions
-            courses = p.courses
-            tasks = p.tasks ?? []
-            waste = p.waste ?? []
-            activities = p.activities ?? []
+            apply(p)
         }
     }
 
-    private func save() {
-        let enc = JSONEncoder()
-        enc.outputFormatting = .prettyPrinted
-        if let data = try? enc.encode(Payload(sessions: sessions, courses: courses, tasks: tasks, waste: waste, activities: activities)) {
-            try? data.write(to: url, options: .atomic)
-        }
+    private func apply(_ p: Payload) {
+        loading = true
+        defer { loading = false }
+        sessions = p.sessions ?? []
+        courses = p.courses ?? []
+        tasks = p.tasks ?? []
+        waste = p.waste ?? []
+        activities = p.activities ?? []
+        events = p.events ?? []
+        goals = p.goals ?? []
+        habits = p.habits ?? []
+        grades = p.grades ?? []
+        templates = p.templates ?? []
+        exams = p.exams ?? []
+        weekNotes = p.weekNotes ?? [:]
     }
+
+    private var payload: Payload {
+        Payload(sessions: sessions, courses: courses, tasks: tasks, waste: waste, activities: activities,
+                events: events, goals: goals, habits: habits, grades: grades, templates: templates,
+                exams: exams, weekNotes: weekNotes)
+    }
+
+    private func encoded() -> Data? {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try? enc.encode(payload)
+    }
+
+    private func save() {
+        guard !loading, let data = encoded() else { return }
+        try? data.write(to: url, options: .atomic)
+        onChange?()
+    }
+
+    // MARK: backup
+
+    func backupData() -> Data? { encoded() }
+
+    /// Replaces all data with a backup. The current data is first copied to "data-before-restore-….json".
+    func restore(from data: Data) throws {
+        let p = try JSONDecoder().decode(Payload.self, from: data)
+        if let current = encoded() {
+            let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+            try? current.write(to: Store.folder.appendingPathComponent("data-before-restore-\(stamp).json"))
+        }
+        apply(p)
+        save()
+    }
+
+    // MARK: helpers
 
     /// Insert or refresh imported entries (one per app per day, matched by key).
     func upsertSynced(_ items: [(key: String, app: String, start: Date, seconds: Int)]) -> (added: Int, updated: Int) {
@@ -61,11 +124,26 @@ final class Store: ObservableObject {
         return (added, updated)
     }
 
+    /// Adds activities and announces any personal record they beat.
+    func logActivities(_ new: [Activity]) {
+        let before = Dictionary(uniqueKeysWithValues: personalRecords().map { ($0.id, $0) })
+        activities.append(contentsOf: new)
+        let beaten = personalRecords().filter { rec in
+            guard let old = before[rec.id] else { return false }   // first-ever entries aren't "records"
+            // A day that already held the daily record isn't re-announced for every extra set.
+            if rec.id.hasSuffix(".day"), Calendar.current.isDate(old.date, inSameDayAs: rec.date) { return false }
+            return rec.higherIsBetter ? rec.value > old.value : rec.value < old.value
+        }
+        if !beaten.isEmpty {
+            banner = "🏆 New personal record: " + beaten.map { "\($0.title) – \($0.display)" }.joined(separator: ", ")
+        }
+    }
+
     var knownSports: [String] {
         Array(Set(activities.compactMap { $0.kind == .sport ? $0.sport : nil }.filter { !$0.isEmpty })).sorted()
     }
 
     var knownSubjects: [String] {
-        Array(Set(sessions.map(\.subject) + courses.map(\.name))).sorted()
+        Array(Set(sessions.map(\.subject) + courses.map(\.name) + grades.map(\.subject) + exams.map(\.subject))).sorted()
     }
 }

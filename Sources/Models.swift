@@ -80,6 +80,21 @@ struct TaskItem: Identifiable, Codable, Equatable {
     var subject: String = ""
     var deadline: Date
     var done: Bool = false
+    var reminderID: String? = nil      // Apple Reminders item, once exported
+    var recurrence: Recurrence? = nil  // when ticked off, the next one is created
+}
+
+struct CalendarEvent: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var title: String
+    var start: Date
+    var end: Date? = nil
+    var allDay: Bool = false
+    var notes: String = ""
+    var reminderID: String? = nil      // Apple Reminders item, once exported
+    var taskID: UUID? = nil            // task created together with this event
+    var recurrence: Recurrence? = nil
+    var skipped: [String]? = nil       // day keys of deleted single occurrences
 }
 
 /// "1h 5m 30s", skipping zero parts.
