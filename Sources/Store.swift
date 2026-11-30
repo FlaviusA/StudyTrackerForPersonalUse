@@ -5,16 +5,19 @@ final class Store: ObservableObject {
     @Published var courses: [Course] = [] { didSet { save() } }
     @Published var tasks: [TaskItem] = [] { didSet { save() } }
     @Published var waste: [WasteEntry] = [] { didSet { save() } }
+    @Published var activities: [Activity] = [] { didSet { save() } }
 
     private struct Payload: Codable {
         var sessions: [StudySession]
         var courses: [Course]
         var tasks: [TaskItem]?
         var waste: [WasteEntry]?
+        var activities: [Activity]?
     }
 
     private let url: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            // Folder name kept from the original "Study Tracker" app so existing data still loads.
             .appendingPathComponent("StudyTracker", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("data.json")
@@ -27,13 +30,14 @@ final class Store: ObservableObject {
             courses = p.courses
             tasks = p.tasks ?? []
             waste = p.waste ?? []
+            activities = p.activities ?? []
         }
     }
 
     private func save() {
         let enc = JSONEncoder()
         enc.outputFormatting = .prettyPrinted
-        if let data = try? enc.encode(Payload(sessions: sessions, courses: courses, tasks: tasks, waste: waste)) {
+        if let data = try? enc.encode(Payload(sessions: sessions, courses: courses, tasks: tasks, waste: waste, activities: activities)) {
             try? data.write(to: url, options: .atomic)
         }
     }
@@ -55,6 +59,10 @@ final class Store: ObservableObject {
         }
         if added + updated > 0 { waste = list }
         return (added, updated)
+    }
+
+    var knownSports: [String] {
+        Array(Set(activities.compactMap { $0.kind == .sport ? $0.sport : nil }.filter { !$0.isEmpty })).sorted()
     }
 
     var knownSubjects: [String] {

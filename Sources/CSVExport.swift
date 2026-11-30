@@ -39,6 +39,7 @@ struct ExportMenu: View {
             Button("Study sessions") { sessions() }
             Button("Wasted time entries") { waste() }
             Button("Attendance") { attendance() }
+            Button("Sport activities") { sport() }
         } label: { Label("Export CSV", systemImage: "square.and.arrow.up") }
         .help("Export your data as a CSV file")
     }
@@ -89,6 +90,16 @@ struct ExportMenu: View {
             rows.append([CSV.day(w.date), CSV.time(w.date), w.app, "\(w.seconds)", CSV.minutes(w.seconds), w.note])
         }
         CSV.save(name: "wasted-time.csv", rows: rows)
+    }
+
+    private func sport() {
+        var rows = [["date", "time", "activity", "sport", "reps", "duration_seconds", "distance_km", "note"]]
+        for a in store.activities.sorted(by: { $0.date < $1.date }) {
+            rows.append([CSV.day(a.date), CSV.time(a.date), a.kind.title, a.sport ?? "",
+                         a.reps.map(String.init) ?? "", a.seconds.map(String.init) ?? "",
+                         a.km.map { String(format: "%.2f", $0) } ?? "", a.note])
+        }
+        CSV.save(name: "sport-activities.csv", rows: rows)
     }
 
     private func attendance() {

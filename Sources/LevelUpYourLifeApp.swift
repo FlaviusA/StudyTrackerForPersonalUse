@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct StudyTrackerApp: App {
+struct LevelUpYourLifeApp: App {
     @StateObject private var store = Store()
     @StateObject private var pomo = PomodoroModel()
     var body: some Scene {

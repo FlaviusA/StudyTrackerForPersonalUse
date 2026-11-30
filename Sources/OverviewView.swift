@@ -321,7 +321,7 @@ struct TrendsOverview: View {
                 Text("30 days").tag(30)
                 Text("90 days").tag(90)
             }
-            .pickerStyle(.segmented).frame(width: 340)
+            .pickerStyle(.segmented).fixedSize()
 
             HStack(spacing: 12) {
                 card("Studied", unit.format(studied))

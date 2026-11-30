@@ -93,7 +93,7 @@ struct StatsView: View {
                 Picker("Period", selection: $period) {
                     ForEach(StatsPeriod.allCases) { Text($0.rawValue).tag($0) }
                 }
-                .pickerStyle(.segmented).frame(width: 260)
+                .pickerStyle(.segmented).fixedSize()
 
                 HStack {
                     Button { shift(-1) } label: { Image(systemName: "chevron.left") }

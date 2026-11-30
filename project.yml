@@ -1,21 +1,23 @@
-name: StudyTracker
+name: LevelUpYourLife
 options:
   bundleIdPrefix: com.flavius
   deploymentTarget:
     macOS: "14.0"
 targets:
-  StudyTracker:
+  LevelUpYourLife:
     type: application
     platform: macOS
     sources: [Sources]
     settings:
       base:
+        PRODUCT_NAME: levelUpYourLife
+        # Bundle id kept from the original "Study Tracker" app so existing settings carry over.
         PRODUCT_BUNDLE_IDENTIFIER: com.flavius.studytracker
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: "Study Tracker"
-        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.education
-        MARKETING_VERSION: "1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_KEY_CFBundleDisplayName: "levelUpYourLife"
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "5.0"
         CODE_SIGN_IDENTITY: "-"
         ENABLE_APP_SANDBOX: NO
