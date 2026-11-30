@@ -15,7 +15,12 @@ struct LevelUpYourLifeApp: App {
                 .onAppear {
                     pomo.store = store
                     Notifier.shared.start()
-                    store.onChange = { [weak store] in if let store { Notifier.shared.refresh(store: store) } }
+                    store.onChange = { [weak store] in
+                        guard let store else { return }
+                        Notifier.shared.refresh(store: store)
+                        CloudMirror.shared.dataChanged()      // does nothing unless iCloud sync is ticked in Settings
+                    }
+                    CloudMirror.shared.attach(store)
                     Notifier.shared.refresh(store: store)
                 }
         }

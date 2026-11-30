@@ -97,6 +97,8 @@ struct SettingsView: View {
     @AppStorage(Notifier.kGoals) private var notifGoals = true
     @AppStorage(Notifier.kExams) private var notifExams = true
     @AppStorage(Notifier.kWeekly) private var notifWeekly = true
+    @AppStorage(CloudMirror.kEnabled) private var iCloudSync = false
+    @ObservedObject private var cloud = CloudMirror.shared
 
     private var nudgeTime: Binding<Date> {
         Binding(get: { Calendar.current.date(byAdding: .minute, value: nudgeMinutes, to: Calendar.current.startOfDay(for: Date()))! },
@@ -142,7 +144,36 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .tabItem { Label("Backup", systemImage: "externaldrive") }
+
+            Form {
+                Toggle("Sync with the iPhone app through iCloud Drive", isOn: $iCloudSync)
+                    .disabled(!cloud.available)
+                if !cloud.available {
+                    Text("iCloud Drive isn't turned on for this Mac (System Settings → Apple Account → iCloud → iCloud Drive).")
+                        .font(.caption).foregroundStyle(.orange)
+                } else if iCloudSync {
+                    LabeledContent("Folder") {
+                        Button("iCloud Drive/\(SyncFiles.folderName)") { NSWorkspace.shared.open(cloud.folder) }.buttonStyle(.link)
+                    }
+                    LabeledContent("Copy for iPhone updated") {
+                        Text(cloud.lastMirror.map { $0.formatted(date: .omitted, time: .standard) } ?? "–")
+                    }
+                    LabeledContent("Last import from iPhone") {
+                        Text(cloud.lastImport.map { "\($0.formatted(date: .abbreviated, time: .shortened)) · \(cloud.lastImportCount) entries" } ?? "–")
+                    }
+                    if let e = cloud.error { Text(e).font(.caption).foregroundStyle(.red) }
+                    Button("Check iPhone entries now") { cloud.importInbox() }
+                    Text("On the iPhone: open levelUpYourLife → Sync → Link iCloud folder, and choose iCloud Drive → \(SyncFiles.folderName).")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text("Off: nothing is written to iCloud Drive. Turn it on only if you use the iPhone app.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("iPhone", systemImage: "iphone") }
+            .onChange(of: iCloudSync) { cloud.settingChanged() }
         }
-        .frame(width: 520, height: 400)
+        .frame(width: 540, height: 420)
     }
 }

@@ -7,6 +7,7 @@ struct CalendarView: View {
     @State private var editing: EventDraft?
     @State private var message: String?
     @State private var deleting: (event: CalendarEvent, day: Date)?
+    @State private var importing = false
     private let cal = Calendar.current
 
     /// Wraps an event for the sheet, remembering whether it's new and which day was clicked.
@@ -47,6 +48,8 @@ struct CalendarView: View {
         .toolbar {
             ToolbarItemGroup {
                 Button("Today") { month = Date().startOfMonth; selected = cal.startOfDay(for: Date()) }
+                Button { importing = true } label: { Label("Import", systemImage: "square.and.arrow.down") }
+                    .help("Import events from Apple Calendar or Google Calendar")
                 Button { newEvent(on: selected) } label: { Label("New event", systemImage: "plus") }
             }
         }
@@ -55,6 +58,7 @@ struct CalendarView: View {
                        onSave: { e, alsoTask, toReminders in save(e, isNew: draft.isNew, alsoTask: alsoTask, toReminders: toReminders) },
                        onDelete: { all in delete(draft.event, onlyDay: all ? nil : draft.day) })
         }
+        .sheet(isPresented: $importing) { CalendarImportSheet() }
         .confirmationDialog("Delete “\(deleting?.event.title ?? "")”?",
                             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })) {
             if let d = deleting {
@@ -229,6 +233,9 @@ struct CalendarView: View {
                 }
                 Text(timeText(e) + (e.notes.isEmpty ? "" : " · \(e.notes)")).font(.caption).foregroundStyle(.secondary)
                 if let rec = e.recurrence { RepeatBadge(recurrence: rec) }
+                if let src = e.source {
+                    Label(src, systemImage: "square.and.arrow.down").font(.caption2).foregroundStyle(.secondary)
+                }
             }
             Spacer()
             reminderButton(exported: e.reminderID != nil) {
@@ -306,6 +313,8 @@ struct CalendarView: View {
             return
         }
         store.removeReminder(e.reminderID)
+        // Remember deleted imports so importing again doesn't bring them back.
+        if let key = e.importKey, !store.ignoredImports.contains(key) { store.ignoredImports.append(key) }
         store.events.removeAll { $0.id == e.id }
     }
 }

@@ -95,6 +95,8 @@ struct CalendarEvent: Identifiable, Codable, Equatable {
     var taskID: UUID? = nil            // task created together with this event
     var recurrence: Recurrence? = nil
     var skipped: [String]? = nil       // day keys of deleted single occurrences
+    var importKey: String? = nil       // set for events imported from Apple/Google Calendar (used to update on re-import)
+    var source: String? = nil          // e.g. "Apple Calendar · Work"
 }
 
 /// "1h 5m 30s", skipping zero parts.

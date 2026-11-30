@@ -117,17 +117,20 @@ struct ContentView: View {
                 .padding(.vertical, 6)
             }
             .safeAreaInset(edge: .bottom) {
-                // Signature at the foot of the sidebar: small and faint, never blocks clicks.
-                Image("Signature")
-                    .renderingMode(.template)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 64)
-                    .foregroundStyle(Color.primary.opacity(0.22))
-                    .padding(.bottom, 10)
-                    .frame(maxWidth: .infinity)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                // App name and signature at the foot of the sidebar; never block clicks.
+                VStack(spacing: 6) {
+                    AppWordmark()
+                    Image("Signature")
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 64)
+                        .foregroundStyle(Color.primary.opacity(0.22))
+                        .accessibilityHidden(true)
+                }
+                .padding(.bottom, 10)
+                .frame(maxWidth: .infinity)
+                .allowsHitTesting(false)
             }
         } detail: {
             detail(for: selection ?? remembered(mode))

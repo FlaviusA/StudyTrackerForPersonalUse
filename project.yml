@@ -25,3 +25,34 @@ targets:
         ENABLE_HARDENED_RUNTIME: NO
         INFOPLIST_KEY_NSRemindersUsageDescription: "levelUpYourLife adds your events and tasks to Reminders so you get notified."
         INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: "levelUpYourLife adds your events and tasks to Reminders so you get notified."
+        INFOPLIST_KEY_NSCalendarsUsageDescription: "levelUpYourLife imports events from the calendars you choose."
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "levelUpYourLife imports events from the calendars you choose."
+  LevelUpYourLifeMobile:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - Mobile
+      # Shared with the Mac app (models, stats, XP, goals, exams, sync format)
+      - Sources/Models.swift
+      - Sources/Units.swift
+      - Sources/SportModels.swift
+      - Sources/Growth.swift
+      - Sources/Recurrence.swift
+      - Sources/Store.swift
+      - Sources/ExamModel.swift
+      - Sources/SyncModels.swift
+    settings:
+      base:
+        PRODUCT_NAME: levelUpYourLife
+        PRODUCT_BUNDLE_IDENTIFIER: com.flavius.levelupyourlife.ios
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "levelUpYourLife"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "2.1"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

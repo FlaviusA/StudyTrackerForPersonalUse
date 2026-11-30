@@ -13,6 +13,8 @@ final class Store: ObservableObject {
     @Published var templates: [WorkoutTemplate] = [] { didSet { save() } }
     @Published var exams: [Exam] = [] { didSet { save() } }
     @Published var weekNotes: [String: String] = [:] { didSet { save() } }   // week-start day key → reflection
+    @Published var importedInbox: [String] = [] { didSet { save() } }        // ids of iPhone entries already imported
+    @Published var ignoredImports: [String] = [] { didSet { save() } }       // calendar imports the user deleted
 
     /// Short message shown at the top of the window (e.g. a new personal record). Not saved.
     @Published var banner: String?
@@ -35,6 +37,8 @@ final class Store: ObservableObject {
         var templates: [WorkoutTemplate]?
         var exams: [Exam]?
         var weekNotes: [String: String]?
+        var importedInbox: [String]?
+        var ignoredImports: [String]?
     }
 
     static let folder: URL = {
@@ -68,12 +72,15 @@ final class Store: ObservableObject {
         templates = p.templates ?? []
         exams = p.exams ?? []
         weekNotes = p.weekNotes ?? [:]
+        importedInbox = p.importedInbox ?? []
+        ignoredImports = p.ignoredImports ?? []
     }
 
     private var payload: Payload {
         Payload(sessions: sessions, courses: courses, tasks: tasks, waste: waste, activities: activities,
                 events: events, goals: goals, habits: habits, grades: grades, templates: templates,
-                exams: exams, weekNotes: weekNotes)
+                exams: exams, weekNotes: weekNotes, importedInbox: importedInbox,
+                ignoredImports: ignoredImports)
     }
 
     private func encoded() -> Data? {
@@ -100,6 +107,12 @@ final class Store: ObservableObject {
             try? current.write(to: Store.folder.appendingPathComponent("data-before-restore-\(stamp).json"))
         }
         apply(p)
+        save()
+    }
+
+    /// Replaces everything with another copy of the data (used by the iPhone app to load the Mac's copy). No safety copy.
+    func replaceAll(with data: Data) throws {
+        apply(try JSONDecoder().decode(Payload.self, from: data))
         save()
     }
 
