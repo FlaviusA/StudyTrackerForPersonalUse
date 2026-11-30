@@ -1,0 +1,194 @@
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+
+enum PomodoroPhase: String {
+    case focus = "Focus", shortBreak = "Short break", longBreak = "Long break"
+    var color: Color {
+        switch self {
+        case .focus: return .red
+        case .shortBreak: return .green
+        case .longBreak: return .blue
+        }
+    }
+}
+
+struct CustomSound: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name: String
+    var file: String
+}
+
+final class PomodoroModel: ObservableObject {
+    static let systemSounds = ["Glass", "Hero", "Ping", "Sosumi", "Submarine", "Funk", "Blow", "Bottle",
+                               "Frog", "Morse", "Pop", "Purr", "Tink", "Basso"]
+
+    private let defaults = UserDefaults.standard
+    weak var store: Store?
+
+    @Published var phase: PomodoroPhase = .focus
+    @Published var remaining: TimeInterval = 25 * 60
+    @Published var running = false
+    @Published var completedFocus = 0
+
+    @Published var focusSec: Int { didSet { defaults.set(focusSec, forKey: "pomo.focusSec"); refresh() } }
+    @Published var shortSec: Int { didSet { defaults.set(shortSec, forKey: "pomo.shortSec"); refresh() } }
+    @Published var longSec: Int { didSet { defaults.set(longSec, forKey: "pomo.longSec"); refresh() } }
+    @Published var cycles: Int { didSet { defaults.set(cycles, forKey: "pomo.cycles") } }
+    @Published var autoStart: Bool { didSet { defaults.set(autoStart, forKey: "pomo.auto") } }
+    @Published var logToStudy: Bool { didSet { defaults.set(logToStudy, forKey: "pomo.log") } }
+    @Published var subject: String { didSet { defaults.set(subject, forKey: "pomo.subject") } }
+    @Published var soundID: String { didSet { defaults.set(soundID, forKey: "pomo.sound") } }
+    @Published var customSounds: [CustomSound] {
+        didSet { defaults.set(try? JSONEncoder().encode(customSounds), forKey: "pomo.custom") }
+    }
+
+    private var endDate: Date?
+    private var timer: Timer?
+    private var player: NSSound?
+
+    private let soundsDir: URL = {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("StudyTracker/Sounds", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }()
+
+    init() {
+        let d = UserDefaults.standard
+        focusSec = d.object(forKey: "pomo.focusSec") as? Int ?? (d.object(forKey: "pomo.focus") as? Int ?? 25) * 60
+        shortSec = d.object(forKey: "pomo.shortSec") as? Int ?? (d.object(forKey: "pomo.short") as? Int ?? 5) * 60
+        longSec = d.object(forKey: "pomo.longSec") as? Int ?? (d.object(forKey: "pomo.long") as? Int ?? 15) * 60
+        cycles = d.object(forKey: "pomo.cycles") as? Int ?? 4
+        autoStart = d.bool(forKey: "pomo.auto")
+        logToStudy = d.object(forKey: "pomo.log") as? Bool ?? true
+        subject = d.string(forKey: "pomo.subject") ?? ""
+        soundID = d.string(forKey: "pomo.sound") ?? "system:Glass"
+        if let data = d.data(forKey: "pomo.custom"),
+           let list = try? JSONDecoder().decode([CustomSound].self, from: data) {
+            customSounds = list
+        } else { customSounds = [] }
+        remaining = TimeInterval(max(focusSec, 1))
+    }
+
+    func duration(_ p: PomodoroPhase) -> TimeInterval {
+        switch p {
+        case .focus: return TimeInterval(max(focusSec, 1))
+        case .shortBreak: return TimeInterval(max(shortSec, 1))
+        case .longBreak: return TimeInterval(max(longSec, 1))
+        }
+    }
+
+    var progress: Double { 1 - remaining / max(duration(phase), 1) }
+
+    private func refresh() { if !running { remaining = duration(phase) } }
+
+    // MARK: controls
+    func start() {
+        guard !running else { return }
+        endDate = Date().addingTimeInterval(remaining)
+        running = true
+        timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
+    }
+
+    func pause() {
+        guard running else { return }
+        tick()
+        stopTimer()
+    }
+
+    func reset() {
+        stopTimer()
+        remaining = duration(phase)
+    }
+
+    func skip() {
+        stopTimer()
+        advance(logging: false)
+    }
+
+    private func stopTimer() {
+        timer?.invalidate(); timer = nil
+        running = false
+        endDate = nil
+    }
+
+    private func tick() {
+        guard let end = endDate else { return }
+        remaining = max(0, end.timeIntervalSinceNow)
+        if remaining <= 0 { finish() }
+    }
+
+    private func finish() {
+        stopTimer()
+        playSelected()
+        advance(logging: true)
+        if autoStart { start() }
+    }
+
+    private func advance(logging: Bool) {
+        if phase == .focus {
+            if logging {
+                completedFocus += 1
+                if logToStudy, let store {
+                    let name = subject.trimmingCharacters(in: .whitespaces)
+                    store.sessions.append(StudySession(date: Date().addingTimeInterval(-TimeInterval(focusSec)),
+                                                       subject: name.isEmpty ? "Focus session" : name,
+                                                       seconds: focusSec, notes: "Pomodoro"))
+                }
+            }
+            phase = logging && completedFocus % max(cycles, 1) == 0 ? .longBreak : .shortBreak
+        } else {
+            phase = .focus
+        }
+        remaining = duration(phase)
+    }
+
+    // MARK: sounds
+    var allSoundOptions: [(id: String, name: String)] {
+        let sys = Self.systemSounds.filter { NSSound(named: $0) != nil }.map { (id: "system:\($0)", name: $0) }
+        return sys + customSounds.map { (id: "custom:\($0.id.uuidString)", name: $0.name) }
+    }
+
+    func playSelected() { play(soundID) }
+
+    func play(_ id: String) {
+        player?.stop()
+        if id.hasPrefix("system:") {
+            player = NSSound(named: String(id.dropFirst(7)))
+        } else if id.hasPrefix("custom:"),
+                  let c = customSounds.first(where: { "custom:\($0.id.uuidString)" == id }) {
+            player = NSSound(contentsOf: soundsDir.appendingPathComponent(c.file), byReference: false)
+        }
+        player?.play()
+    }
+
+    func stopSound() { player?.stop() }
+
+    func uploadSound() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.audio]
+        panel.allowsMultipleSelection = false
+        panel.message = "Choose a sound for the Pomodoro alarm"
+        guard panel.runModal() == .OK, let src = panel.url else { return }
+        let file = "\(UUID().uuidString)-\(src.lastPathComponent)"
+        do {
+            try FileManager.default.copyItem(at: src, to: soundsDir.appendingPathComponent(file))
+            let c = CustomSound(name: src.deletingPathExtension().lastPathComponent, file: file)
+            customSounds.append(c)
+            soundID = "custom:\(c.id.uuidString)"
+            play(soundID)
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.runModal()
+        }
+    }
+
+    func removeSelectedCustom() {
+        guard soundID.hasPrefix("custom:"),
+              let c = customSounds.first(where: { "custom:\($0.id.uuidString)" == soundID }) else { return }
+        try? FileManager.default.removeItem(at: soundsDir.appendingPathComponent(c.file))
+        customSounds.removeAll { $0.id == c.id }
+        soundID = "system:Glass"
+    }
+}
