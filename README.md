@@ -1,6 +1,22 @@
 # levelUpYourLife
 
 A native macOS app (SwiftUI) with three parts you switch between in the sidebar: **Study**, **Sport** and **Life**.
+Free, no account needed, and your data stays on your Mac.
+
+## ⬇️ Download (no Xcode needed)
+
+**[Download levelUpYourLife for macOS (.dmg, 3.9 MB)](https://github.com/FlaviusA/StudyTrackerForPersonalUse/raw/main/download/levelUpYourLife-macOS.dmg)**
+
+- Requires **macOS 14 (Sonoma) or newer**. Works on Apple Silicon and Intel Macs.
+- Version 2.0. The iPhone app isn't included in the download (it has to be built from Xcode, see below).
+
+**Install**
+1. Open the downloaded `.dmg` and drag **levelUpYourLife** onto the **Applications** folder.
+2. Open it from Applications. macOS will say it *can't verify the developer*, because the app isn't notarized by Apple (that needs a paid developer account). Click **Done**.
+3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the levelUpYourLife message, then confirm with your password.
+4. From then on it opens normally.
+
+**Optional: check the download** – in Terminal, run `shasum -a 256 ~/Downloads/levelUpYourLife-macOS.dmg` and compare the result with [levelUpYourLife-macOS.dmg.sha256](download/levelUpYourLife-macOS.dmg.sha256).
 
 ## Study
 - **Study Log** – log sessions with subject, start time and duration; edit, sort, group by day or subject.

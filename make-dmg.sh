@@ -31,3 +31,9 @@ rm -f "$DMG"
 hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
 echo "Created $DMG"
+
+# Copy with a fixed name for the README's download link, plus its checksum.
+mkdir -p download
+cp "$DMG" download/levelUpYourLife-macOS.dmg
+(cd download && shasum -a 256 levelUpYourLife-macOS.dmg > levelUpYourLife-macOS.dmg.sha256)
+echo "Updated download/levelUpYourLife-macOS.dmg"
