@@ -32,6 +32,7 @@
 		6C30CF5D962F79B273890FA5 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7318C71D562B3F0562573B37 /* Models.swift */; };
 		77E1B372BEB5722612B81A46 /* SyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50809E73D9790A5168D56CCB /* SyncModels.swift */; };
 		81B38195A989A6F11E65CBC9 /* TasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BDD9924056BD6B8E8EBA78B /* TasksView.swift */; };
+		865C17B4C513FFF368F63124 /* TaskTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16B86CD5B54D305052AE98D1 /* TaskTimer.swift */; };
 		86FE6B9DC43C88C8AB51AD18 /* RemindersSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4659F70F5FA61B29E082CA27 /* RemindersSync.swift */; };
 		87959A8FA3FC87CB898E56B1 /* GradesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 033DE70CC62D82C244AC01E9 /* GradesView.swift */; };
 		88E52B347FF1A7F084059303 /* Units.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C84DC65611C16BEE2803A5 /* Units.swift */; };
@@ -64,6 +65,7 @@
 		07A87B5B325120D44F07165D /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
 		121492B89BE16573A1A0F2BA /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		12D89FBCE7201B77C8067425 /* DurationPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DurationPicker.swift; sourceTree = "<group>"; };
+		16B86CD5B54D305052AE98D1 /* TaskTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskTimer.swift; sourceTree = "<group>"; };
 		1CE499EE9EC41BF96E52E3EA /* AttendanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttendanceView.swift; sourceTree = "<group>"; };
 		20C07D8A44A7945308D82CE0 /* MobileApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileApp.swift; sourceTree = "<group>"; };
 		226714D18A2C05B74DAA428D /* SortMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SortMenu.swift; sourceTree = "<group>"; };
@@ -138,6 +140,7 @@
 				C9470B626D172A2C6176E7E1 /* StudyView.swift */,
 				50809E73D9790A5168D56CCB /* SyncModels.swift */,
 				4BDD9924056BD6B8E8EBA78B /* TasksView.swift */,
+				16B86CD5B54D305052AE98D1 /* TaskTimer.swift */,
 				2E4AFECFFD7167AEBCF9BCF0 /* TimeAuditView.swift */,
 				D5C84DC65611C16BEE2803A5 /* Units.swift */,
 				67F105079F0BDB8694770FCD /* WeeklyReviewView.swift */,
@@ -302,6 +305,7 @@
 				EC16B50EA7565FD3005CC6D3 /* Store.swift in Sources */,
 				ECE5675D70E36C1AE06C1225 /* StudyView.swift in Sources */,
 				2545530DB0CC53ED4579533A /* SyncModels.swift in Sources */,
+				865C17B4C513FFF368F63124 /* TaskTimer.swift in Sources */,
 				81B38195A989A6F11E65CBC9 /* TasksView.swift in Sources */,
 				4FB69810591A794D3017738D /* TimeAuditView.swift in Sources */,
 				B916217AF2D5FABB20C566F6 /* Units.swift in Sources */,

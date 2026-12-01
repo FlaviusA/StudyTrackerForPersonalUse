@@ -221,6 +221,20 @@ struct PersonalRecord: Identifiable {
 
 // MARK: - XP and levels
 
+/// XP kept after its source was deleted (e.g. a finished task), so tidying up doesn't cost XP.
+struct BankedXP: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var date: Date          // counts in the week of this date
+    var amount: Double
+    var reason: String
+}
+
+/// A recent XP gain, shown briefly as "+5 XP". The id makes two equal gains show twice.
+struct XPGain: Equatable {
+    let id = UUID()
+    let amount: Double
+}
+
 struct XPBreakdown {
     var study = 0.0, sport = 0.0, attendance = 0.0, tasks = 0.0, habits = 0.0, wasted = 0.0
     var total: Double { study + sport + attendance + tasks + habits - wasted }
@@ -304,6 +318,7 @@ extension Store {
         }
         if i == nil { b.attendance = Double(courses.map(\.attended).reduce(0, +)) * 5 }
         b.tasks = Double(tasks.filter { $0.done && inside($0.deadline) }.count) * 5
+            + bankedXP.filter { inside($0.date) }.map(\.amount).reduce(0, +)
         b.habits = Double(i.map { habitChecks(in: $0) } ?? habits.map(\.checks.count).reduce(0, +)) * 3
         b.wasted = Double(waste.filter { inside($0.date) }.map(\.seconds).reduce(0, +)) / 720
         return b

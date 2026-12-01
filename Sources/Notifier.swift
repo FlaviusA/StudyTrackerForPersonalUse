@@ -10,7 +10,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     // Settings (shared with the Settings window via @AppStorage keys).
     static let kPomodoro = "notif.pomodoro", kNudge = "notif.nudge", kNudgeMinutes = "notif.nudgeMinutes",
-               kWaste = "notif.waste", kGoals = "notif.goals", kExams = "notif.exams", kWeekly = "notif.weekly"
+               kWaste = "notif.waste", kGoals = "notif.goals", kExams = "notif.exams", kWeekly = "notif.weekly",
+               kTimeBox = "notif.timebox"
 
     private func enabled(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
     var nudgeMinutes: Int { defaults.object(forKey: Self.kNudgeMinutes) as? Int ?? 20 * 60 }
@@ -47,6 +48,20 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         send(id: "pomodoro", title: "\(finished) finished", body: "Time for: \(next).",
              trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(end.timeIntervalSinceNow, 1), repeats: false),
              sound: false)
+    }
+
+    // MARK: Task time boxes
+
+    func scheduleTimeBox(at end: Date, task: String) {
+        cancelTimeBox()
+        guard enabled(Self.kTimeBox) else { return }
+        send(id: "timebox", title: "Time box over: \(task)",
+             body: "You've used the time you estimated. Wrap up, or keep going and adjust the estimate.",
+             trigger: UNTimeIntervalNotificationTrigger(timeInterval: max(end.timeIntervalSinceNow, 1), repeats: false))
+    }
+
+    func cancelTimeBox() {
+        center.removePendingNotificationRequests(withIdentifiers: ["timebox"])
     }
 
     func cancelPomodoro() {

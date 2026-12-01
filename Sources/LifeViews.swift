@@ -19,7 +19,8 @@ struct InfoCard: View {
 struct LevelBadge: View {
     @EnvironmentObject var store: Store
     var body: some View {
-        let xp = max(store.xp().total, 0)
+        let total = store.xp().total
+        let xp = max(total, 0)          // levels start at 0 XP
         let lv = Levels.level(for: xp)
         let lo = Levels.threshold(lv), hi = Levels.threshold(lv + 1)
         VStack(alignment: .leading, spacing: 3) {
@@ -27,7 +28,8 @@ struct LevelBadge: View {
                 Text("Level \(lv)").font(.caption.bold())
                 Text(Levels.title(lv)).font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Text("\(Int(xp)) XP").font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                Text("\(Int(total.rounded())) XP").font(.caption2).monospacedDigit()
+                    .foregroundStyle(total < 0 ? Color.red : Color.secondary)
             }
             ProgressView(value: xp - lo, total: hi - lo).tint(.yellow).controlSize(.small)
         }
@@ -111,7 +113,7 @@ struct LifeDashboardView: View {
 
     var body: some View {
         let all = store.xp()
-        let xp = max(all.total, 0)
+        let xp = max(all.total, 0)          // levels start at 0 XP; the real total can be negative
         let lv = Levels.level(for: xp)
         let lo = Levels.threshold(lv), hi = Levels.threshold(lv + 1)
         let week = store.xp(in: store.interval(.week))
@@ -127,10 +129,16 @@ struct LifeDashboardView: View {
                         Text("Level \(lv)").font(.largeTitle.bold())
                         Text(Levels.title(lv)).font(.title2).foregroundStyle(.secondary)
                         Spacer()
-                        Text("\(Int(xp)) XP").font(.title3.bold()).monospacedDigit()
+                        Text("\(Int(all.total.rounded())) XP").font(.title3.bold()).monospacedDigit()
+                            .foregroundStyle(all.total < 0 ? Color.red : Color.primary)
                     }
                     ProgressView(value: xp - lo, total: hi - lo).tint(.yellow)
-                    Text("\(Int(hi - xp)) XP to level \(lv + 1)").font(.caption).foregroundStyle(.secondary)
+                    if all.total < 0 {
+                        Text("Wasted time has put you below 0 XP. Study, train, tick off tasks or check in habits to climb back.")
+                            .font(.caption).foregroundStyle(.red)
+                    } else {
+                        Text("\(Int(hi - xp)) XP to level \(lv + 1)").font(.caption).foregroundStyle(.secondary)
+                    }
                     HStack(spacing: 8) {
                         Text("This week: \(week.total >= 0 ? "+" : "")\(Int(week.total)) XP").font(.subheadline.bold())
                         chip("Study", week.study, .green)

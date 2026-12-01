@@ -271,6 +271,13 @@ struct WeeklyReportContent: View {
             let overdue = weekTasks.filter { !$0.done && $0.deadline < Date() }.count
             out.append(Line(icon: "list.bullet.clipboard", color: .blue,
                             text: "Tasks due this week: \(done) of \(weekTasks.count) done" + (overdue > 0 ? ", \(overdue) overdue" : "")))
+            let boxed = weekTasks.filter { $0.done && $0.estimate != nil && ($0.spent ?? 0) > 0 }
+            if !boxed.isEmpty {
+                let within = boxed.filter { ($0.spent ?? 0) <= $0.estimate! }.count
+                let est = boxed.map { $0.estimate! }.reduce(0, +), spent = boxed.map { $0.spent ?? 0 }.reduce(0, +)
+                out.append(Line(icon: "stopwatch", color: .teal,
+                                text: "Time boxing: \(within) of \(boxed.count) tasks finished within the estimate (estimated \(formatHM(est)), took \(formatHM(spent)))"))
+            }
         }
         return out
     }

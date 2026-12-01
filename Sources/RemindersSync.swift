@@ -104,6 +104,8 @@ extension Store {
     /// the series moves to the new task, and it goes to Reminders if the finished one was there.
     @MainActor
     func setTask(_ id: UUID, done: Bool, onError: ((String) -> Void)? = nil) {
+        guard let i0 = tasks.firstIndex(where: { $0.id == id }) else { return }
+        if done && tasks[i0].startedAt != nil { stopTask(id) }
         guard let i = tasks.firstIndex(where: { $0.id == id }) else { return }
         tasks[i].done = done
         let finished = tasks[i]
@@ -112,6 +114,7 @@ extension Store {
                                    start: rec.seriesStart ?? finished.deadline) {
             var next = finished
             next.id = UUID(); next.done = false; next.deadline = nextDate; next.reminderID = nil
+            next.spent = nil; next.startedAt = nil
             tasks[i].recurrence = nil
             tasks.append(next)
             if finished.reminderID != nil { syncTaskToReminders(next.id, create: true, onError: onError) }

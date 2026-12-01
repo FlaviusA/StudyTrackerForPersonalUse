@@ -157,6 +157,14 @@ struct TaskItem: Identifiable, Codable, Equatable {
     var done: Bool = false
     var reminderID: String? = nil      // Apple Reminders item, once exported
     var recurrence: Recurrence? = nil  // when ticked off, the next one is created
+    var estimate: Int? = nil           // time box in seconds
+    var spent: Int? = nil              // seconds worked so far (finished work sessions)
+    var startedAt: Date? = nil         // set while the timer is running
+
+    /// Time worked including a running session.
+    func spentNow(at now: Date = Date()) -> Int {
+        (spent ?? 0) + (startedAt.map { max(Int(now.timeIntervalSince($0)), 0) } ?? 0)
+    }
 }
 
 struct CalendarEvent: Identifiable, Codable, Equatable {

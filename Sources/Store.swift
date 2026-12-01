@@ -15,9 +15,13 @@ final class Store: ObservableObject {
     @Published var weekNotes: [String: String] = [:] { didSet { save() } }   // week-start day key → reflection
     @Published var importedInbox: [String] = [] { didSet { save() } }        // ids of iPhone entries already imported
     @Published var ignoredImports: [String] = [] { didSet { save() } }       // calendar imports the user deleted
+    @Published var bankedXP: [BankedXP] = [] { didSet { save() } }           // XP kept from deleted finished tasks
 
     /// Short message shown at the top of the window (e.g. a new personal record). Not saved.
     @Published var banner: String?
+    /// Set when total XP goes up, for the "+N XP" toast. Not saved.
+    @Published var xpGain: XPGain?
+    private var lastXP: Double?
 
     /// Called after every save, so notifications can react to new data.
     var onChange: (() -> Void)?
@@ -39,6 +43,7 @@ final class Store: ObservableObject {
         var weekNotes: [String: String]?
         var importedInbox: [String]?
         var ignoredImports: [String]?
+        var bankedXP: [BankedXP]?
     }
 
     static let folder: URL = {
@@ -55,6 +60,7 @@ final class Store: ObservableObject {
            let p = try? JSONDecoder().decode(Payload.self, from: data) {
             apply(p)
         }
+        lastXP = xp().total
     }
 
     private func apply(_ p: Payload) {
@@ -74,13 +80,15 @@ final class Store: ObservableObject {
         weekNotes = p.weekNotes ?? [:]
         importedInbox = p.importedInbox ?? []
         ignoredImports = p.ignoredImports ?? []
+        bankedXP = p.bankedXP ?? []
+        lastXP = nil      // loaded data isn't a "gain"
     }
 
     private var payload: Payload {
         Payload(sessions: sessions, courses: courses, tasks: tasks, waste: waste, activities: activities,
                 events: events, goals: goals, habits: habits, grades: grades, templates: templates,
                 exams: exams, weekNotes: weekNotes, importedInbox: importedInbox,
-                ignoredImports: ignoredImports)
+                ignoredImports: ignoredImports, bankedXP: bankedXP)
     }
 
     private func encoded() -> Data? {
@@ -92,7 +100,32 @@ final class Store: ObservableObject {
     private func save() {
         guard !loading, let data = encoded() else { return }
         try? data.write(to: url, options: .atomic)
+        trackXP()
         onChange?()
+    }
+
+    /// Announces XP gains of at least half a point (rounded in the toast).
+    private func trackXP() {
+        let now = xp().total
+        if let last = lastXP, now - last >= 0.5 { xpGain = XPGain(amount: now - last) }
+        lastXP = now
+    }
+
+    /// Several changes saved once (no in-between saves or XP toasts).
+    private func batch(_ changes: () -> Void) {
+        loading = true
+        changes()
+        loading = false
+        save()
+    }
+
+    /// Deletes a task. A finished task's 5 XP is kept, so cleaning up the list doesn't lower your XP.
+    func deleteTask(_ id: UUID) {
+        guard let t = tasks.first(where: { $0.id == id }) else { return }
+        batch {
+            if t.done { bankedXP.append(BankedXP(date: t.deadline, amount: 5, reason: "Task: \(t.title)")) }
+            tasks.removeAll { $0.id == id }
+        }
     }
 
     // MARK: backup

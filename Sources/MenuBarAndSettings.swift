@@ -97,6 +97,7 @@ struct SettingsView: View {
     @AppStorage(Notifier.kGoals) private var notifGoals = true
     @AppStorage(Notifier.kExams) private var notifExams = true
     @AppStorage(Notifier.kWeekly) private var notifWeekly = true
+    @AppStorage(Notifier.kTimeBox) private var notifTimeBox = true
     @AppStorage(CloudMirror.kEnabled) private var iCloudSync = false
     @ObservedObject private var cloud = CloudMirror.shared
 
@@ -124,6 +125,7 @@ struct SettingsView: View {
                 Toggle("When a goal is reached", isOn: $notifGoals)
                 Toggle("Exams: one week and one day before (9:00)", isOn: $notifExams)
                 Toggle("Weekly review ready (Sundays 19:00)", isOn: $notifWeekly)
+                Toggle("When a task's time box (estimate) runs out", isOn: $notifTimeBox)
                 Button("Send a test notification") { Notifier.shared.sendTest() }
                 Text("If nothing appears, allow levelUpYourLife in System Settings → Notifications.")
                     .font(.caption).foregroundStyle(.secondary)

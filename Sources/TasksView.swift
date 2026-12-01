@@ -7,6 +7,8 @@ struct TasksView: View {
     @State private var deadline = Calendar.current.date(byAdding: .day, value: 1, to: Date())!
     @State private var showDone = true
     @State private var recurrence: Recurrence?
+    @State private var estimate = 0
+    @AppStorage(Store.kTaskTimeCountsAsStudy) private var countAsStudy = true
 
     @AppStorage("sort.tasks") private var sort: ListSort = .date
     @State private var reminderMessage: String?
@@ -24,6 +26,7 @@ struct TasksView: View {
     var body: some View {
         VStack(spacing: 0) {
             form.padding()
+            if let running = store.runningTask { workingBar(running) }
             Divider()
             if store.tasks.isEmpty {
                 Spacer()
@@ -60,15 +63,100 @@ struct TasksView: View {
                     rec?.seriesStart = deadline
                     store.tasks.append(TaskItem(title: title.trimmingCharacters(in: .whitespaces),
                                                 subject: subject.trimmingCharacters(in: .whitespaces),
-                                                deadline: deadline, recurrence: rec))
+                                                deadline: deadline, recurrence: rec,
+                                                estimate: estimate > 0 ? estimate : nil))
                     title = ""; subject = ""
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                 .keyboardShortcut(.return)
             }
-            RepeatPicker(recurrence: $recurrence, anchor: deadline)
+            // Labels keep their size (fixedSize) so a narrow window can't squeeze them into vertical text.
+            HStack(spacing: 14) {
+                Text("Estimate").fixedSize()
+                DurationPicker(seconds: $estimate, showSeconds: false)
+                    .fixedSize()
+                    .help("How long you expect it to take (time box). Leave at 0 for no estimate.")
+                Divider().frame(height: 18)
+                RepeatPicker(recurrence: $recurrence, anchor: deadline)
+                Spacer(minLength: 0)
+            }
+            Toggle("Count to studies", isOn: $countAsStudy)
+                .toggleStyle(.checkbox)
+                .fixedSize()
+                .help("When you stop a task's timer, the time is added to your Study Log under the task's subject.")
         }
+    }
+
+    // MARK: time boxing
+
+    private func workingBar(_ t: TaskItem) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let spent = t.spentNow(at: ctx.date)
+            HStack(spacing: 10) {
+                Image(systemName: "record.circle").foregroundStyle(.red)
+                Text("Working on **\(t.title)**")
+                Text(formatDuration(spent)).monospacedDigit()
+                if let est = t.estimate {
+                    Text("of \(formatHM(est))").foregroundStyle(.secondary)
+                    if spent > est { Text("over by \(formatHM(spent - est))").foregroundStyle(.red).bold() }
+                }
+                Spacer()
+                Button { store.stopTask(t.id) } label: { Label("Stop", systemImage: "pause.fill") }
+                Button { store.setTask(t.id, done: true) { reminderMessage = $0 } } label: { Label("Done", systemImage: "checkmark") }
+                    .buttonStyle(.borderedProminent)
+            }
+            .padding(.horizontal).padding(.vertical, 8)
+            .background(Color.green.opacity(0.1))
+        }
+    }
+
+    private func timeColor(_ spent: Int, _ est: Int) -> Color {
+        spent > est ? .red : Double(spent) >= Double(est) * 0.8 ? .orange : .accentColor
+    }
+
+    @ViewBuilder private func timeLine(_ t: TaskItem) -> some View {
+        if t.startedAt != nil {
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in timeInfo(t, now: ctx.date) }
+        } else if t.estimate != nil || (t.spent ?? 0) > 0 {
+            timeInfo(t, now: Date())
+        }
+    }
+
+    private func timeInfo(_ t: TaskItem, now: Date) -> some View {
+        let spent = t.spentNow(at: now)
+        let running = t.startedAt != nil
+        return HStack(spacing: 6) {
+            if running { Image(systemName: "record.circle").foregroundStyle(.red) }
+            if let est = t.estimate {
+                ProgressView(value: min(Double(spent) / Double(max(est, 1)), 1))
+                    .tint(timeColor(spent, est)).frame(width: 80)
+                if t.done {
+                    Text("Took \(formatHM(spent)) · est. \(formatHM(est))")
+                        .foregroundStyle(spent > est ? .red : .green)
+                } else {
+                    Text("\(running ? formatDuration(spent) : formatHM(spent)) / \(formatHM(est))").monospacedDigit()
+                    if spent > est { Text("over by \(formatHM(spent - est))").foregroundStyle(.red).bold() }
+                }
+            } else {
+                Text(t.done ? "Took \(formatHM(spent))" : "Spent \(running ? formatDuration(spent) : formatHM(spent))").monospacedDigit()
+            }
+        }
+        .font(.caption)
+    }
+
+    private func estimateMenu(_ t: TaskItem) -> some View {
+        Menu {
+            ForEach([15, 30, 45, 60, 90, 120, 180, 240], id: \.self) { m in
+                Button { store.setEstimate(t.id, m * 60) } label: {
+                    if t.estimate == m * 60 { Label(formatHM(m * 60), systemImage: "checkmark") } else { Text(formatHM(m * 60)) }
+                }
+            }
+            Divider()
+            Button("No estimate") { store.setEstimate(t.id, nil) }
+        } label: { Image(systemName: "stopwatch") }
+        .menuStyle(.borderlessButton).fixedSize()
+        .help(t.estimate.map { "Estimate: \(formatHM($0))" } ?? "Set a time estimate")
     }
 
     private func status(_ t: TaskItem) -> (String, Color) {
@@ -126,9 +214,20 @@ struct TasksView: View {
                 Text(t.title).strikethrough(t.done).foregroundStyle(t.done ? .secondary : .primary)
                 if !t.subject.isEmpty { Text(t.subject).font(.caption).foregroundStyle(.secondary) }
                 if let rec = t.recurrence { RepeatBadge(recurrence: rec) }
+                timeLine(t)
             }
             Spacer()
-            if !t.done { repeatMenu(t) }
+            if !t.done {
+                Button { t.startedAt == nil ? store.startTask(t.id) : store.stopTask(t.id) } label: {
+                    Image(systemName: t.startedAt == nil ? "play.circle.fill" : "pause.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(t.startedAt == nil ? Color.green : Color.orange)
+                }
+                .buttonStyle(.borderless)
+                .help(t.startedAt == nil ? "Start working on this task" : "Stop working on this task")
+                estimateMenu(t)
+                repeatMenu(t)
+            }
             Text(st.0).font(.caption).foregroundStyle(st.1)
             Button { store.syncTaskToReminders(t.id, create: true) { reminderMessage = $0 } } label: {
                 Image(systemName: t.reminderID != nil ? "bell.fill" : "bell")
@@ -138,8 +237,9 @@ struct TasksView: View {
             .disabled(t.reminderID != nil)
             .help(t.reminderID != nil ? "In Reminders" : "Add to Reminders")
             Button(role: .destructive) {
+                if t.startedAt != nil { store.stopTask(t.id) }
                 store.removeReminder(t.reminderID)
-                store.tasks.removeAll { $0.id == t.id }
+                store.deleteTask(t.id)
             } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
         }
     }

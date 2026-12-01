@@ -157,6 +157,25 @@ struct ContentView: View {
                     .onTapGesture { store.banner = nil }
             }
         }
+        .overlay(alignment: .topTrailing) {
+            if let gain = store.xpGain {
+                Label("+\(max(Int(gain.amount.rounded()), 1)) XP", systemImage: "star.fill")
+                    .font(.headline)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color.yellow.opacity(0.9), in: Capsule())
+                    .foregroundStyle(.black)
+                    .shadow(radius: 4)
+                    .padding(.top, 12).padding(.trailing, 16)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.spring(duration: 0.35), value: store.xpGain)
+        .task(id: store.xpGain) {
+            guard store.xpGain != nil else { return }
+            try? await Task.sleep(for: .seconds(2.5))
+            store.xpGain = nil
+        }
         .animation(.spring(duration: 0.35), value: store.banner)
         .task(id: store.banner) {
             guard store.banner != nil else { return }

@@ -58,7 +58,8 @@ struct TodayTab: View {
     @EnvironmentObject var sync: MobileSync
 
     var body: some View {
-        let xp = max(store.xp().total, 0)
+        let total = store.xp().total
+        let xp = max(total, 0)
         let lv = Levels.level(for: xp)
         let lo = Levels.threshold(lv), hi = Levels.threshold(lv + 1)
         let today = store.interval(.day)
@@ -71,7 +72,8 @@ struct TodayTab: View {
                             Text("Level \(lv)").font(.title.bold())
                             Text(Levels.title(lv)).foregroundStyle(.secondary)
                             Spacer()
-                            Text("\(Int(xp)) XP").bold().monospacedDigit()
+                            Text("\(Int(total.rounded())) XP").bold().monospacedDigit()
+                                .foregroundStyle(total < 0 ? Color.red : Color.primary)
                         }
                         ProgressView(value: xp - lo, total: hi - lo).tint(.yellow)
                         Text("\(Int(hi - xp)) XP to level \(lv + 1) · this week +\(Int(store.xp(in: store.interval(.week)).total)) XP")
