@@ -26,7 +26,7 @@ struct PomodoroView: View {
                 Circle().trim(from: 0, to: pomo.progress)
                     .stroke(pomo.phase.color, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 0.25), value: pomo.progress)
+                    // No animation: a new one every tick kept SwiftUI redrawing at the screen's refresh rate.
                 Text(timeText).font(.system(size: 56, weight: .semibold, design: .rounded)).monospacedDigit()
             }
             .frame(width: 260, height: 260)

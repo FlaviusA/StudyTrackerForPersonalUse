@@ -3,7 +3,8 @@ import SwiftUI
 @main
 struct LevelUpYourLifeApp: App {
     @StateObject private var store = Store()
-    @StateObject private var pomo = PomodoroModel()
+    // Not @StateObject: that would re-run this body (and the whole window) on every timer tick.
+    private let pomo = PomodoroModel.shared
     @AppStorage("menubar.show") private var showMenuBar = true
 
     var body: some Scene {

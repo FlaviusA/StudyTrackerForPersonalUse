@@ -39,6 +39,7 @@ final class CloudMirror: ObservableObject {
         activeObserver = nil
         guard enabled, available, store != nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.importInbox() }
+        timer?.tolerance = 5
         activeObserver = NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification,
                                                                 object: nil, queue: .main) { [weak self] _ in self?.importInbox() }
         mirrorNow()

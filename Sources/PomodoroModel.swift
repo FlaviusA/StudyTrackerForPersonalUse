@@ -20,8 +20,14 @@ struct CustomSound: Codable, Identifiable, Equatable {
 }
 
 final class PomodoroModel: ObservableObject {
+    /// One shared instance. The App holds it as a plain `let` (not `@StateObject`), so timer ticks only
+    /// redraw the views that show the timer, not the whole app.
+    static let shared = PomodoroModel()
+
     static let systemSounds = ["Glass", "Hero", "Ping", "Sosumi", "Submarine", "Funk", "Blow", "Bottle",
                                "Frog", "Morse", "Pop", "Purr", "Tink", "Basso"]
+    /// The system sounds that exist on this Mac. Looked up once: `NSSound(named:)` searches folders on disk.
+    static let availableSystemSounds = systemSounds.filter { NSSound(named: $0) != nil }
 
     private let defaults = UserDefaults.standard
     weak var store: Store?
@@ -91,12 +97,18 @@ final class PomodoroModel: ObservableObject {
         let next: PomodoroPhase = phase == .focus
             ? ((completedFocus + 1) % max(cycles, 1) == 0 ? .longBreak : .shortBreak) : .focus
         Notifier.shared.schedulePomodoro(at: endDate!, finished: phase.rawValue, next: next.rawValue)
-        timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
+        // Tick once per second, just after the shown seconds change (e.g. 24:59.0 → fires at 24:58.98).
+        let fraction = remaining - remaining.rounded(.down)
+        let firstFire = Date().addingTimeInterval((fraction > 0 ? fraction : 1) + 0.02)
+        let t = Timer(fire: firstFire, interval: 1, repeats: true) { [weak self] _ in self?.tick() }
+        t.tolerance = 0.1            // lets macOS group the wake-up with other work
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
     }
 
     func pause() {
-        guard running else { return }
-        tick()
+        guard running, let end = endDate else { return }
+        remaining = max(0, end.timeIntervalSinceNow)    // keep the exact time left, not the rounded one
         stopTimer()
         Notifier.shared.cancelPomodoro()
     }
@@ -121,8 +133,10 @@ final class PomodoroModel: ObservableObject {
 
     private func tick() {
         guard let end = endDate else { return }
-        remaining = max(0, end.timeIntervalSinceNow)
-        if remaining <= 0 { finish() }
+        let left = max(0, end.timeIntervalSinceNow)
+        if left <= 0 { remaining = 0; finish(); return }
+        // Every assignment to a @Published property redraws its views, so only publish when the shown second changes.
+        if left.rounded(.up) != remaining.rounded(.up) { remaining = left }
     }
 
     private func finish() {
@@ -152,7 +166,7 @@ final class PomodoroModel: ObservableObject {
 
     // MARK: sounds
     var allSoundOptions: [(id: String, name: String)] {
-        let sys = Self.systemSounds.filter { NSSound(named: $0) != nil }.map { (id: "system:\($0)", name: $0) }
+        let sys = Self.availableSystemSounds.map { (id: "system:\($0)", name: $0) }
         return sys + customSounds.map { (id: "custom:\($0.id.uuidString)", name: $0.name) }
     }
 
