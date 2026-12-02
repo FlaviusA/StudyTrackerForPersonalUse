@@ -6,10 +6,16 @@ import UniformTypeIdentifiers
 
 struct MenuBarLabel: View {
     @ObservedObject var pomo: PomodoroModel
+    @ObservedObject private var clock: PomodoroClock
+
+    init(pomo: PomodoroModel) {
+        self.pomo = pomo
+        _clock = ObservedObject(wrappedValue: pomo.clock)
+    }
+
     var body: some View {
-        let t = Int(ceil(pomo.remaining))
-        if pomo.running || pomo.remaining < pomo.duration(pomo.phase) {
-            Text(String(format: "%@ %02d:%02d", pomo.phase == .focus ? "◉" : "☕︎", t / 60, t % 60)).monospacedDigit()
+        if pomo.running || clock.remaining < pomo.duration(pomo.phase) {
+            Text("\(pomo.phase == .focus ? "◉" : "☕︎") \(clock.text)").monospacedDigit()
         } else {
             Image(systemName: "timer")
         }
@@ -21,12 +27,9 @@ struct MenuBarTimerView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        let t = Int(ceil(pomo.remaining))
         VStack(alignment: .leading, spacing: 10) {
             Text(pomo.phase.rawValue).font(.headline).foregroundStyle(pomo.phase.color)
-            Text(String(format: "%02d:%02d", t / 60, t % 60))
-                .font(.system(size: 40, weight: .semibold, design: .rounded)).monospacedDigit()
-            ProgressView(value: pomo.progress).tint(pomo.phase.color)
+            MenuBarCountdown(clock: pomo.clock, phase: pomo.phase, total: pomo.duration(pomo.phase))
             if pomo.logToStudy {
                 Text("Logs to: \(pomo.subject.isEmpty ? "Focus session" : pomo.subject)")
                     .font(.caption).foregroundStyle(.secondary)
@@ -47,6 +50,20 @@ struct MenuBarTimerView: View {
         }
         .padding(14)
         .frame(width: 240)
+    }
+}
+
+/// Time left and progress bar in the menu-bar popover; observes only the clock (see `PomodoroRing`).
+private struct MenuBarCountdown: View {
+    @ObservedObject var clock: PomodoroClock
+    let phase: PomodoroPhase
+    let total: TimeInterval
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(clock.text).font(.system(size: 40, weight: .semibold, design: .rounded)).monospacedDigit()
+            ProgressView(value: clock.progress(of: total)).tint(phase.color)
+        }
     }
 }
 

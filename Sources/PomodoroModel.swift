@@ -19,6 +19,19 @@ struct CustomSound: Codable, Identifiable, Equatable {
     var file: String
 }
 
+/// The part of the timer that changes every second, kept apart from the settings so a tick only
+/// redraws the views that show the countdown (they observe this; the settings form doesn't).
+final class PomodoroClock: ObservableObject {
+    @Published var remaining: TimeInterval = 25 * 60
+
+    var text: String {
+        let t = Int(ceil(remaining))
+        return String(format: "%02d:%02d", t / 60, t % 60)
+    }
+
+    func progress(of total: TimeInterval) -> Double { 1 - remaining / max(total, 1) }
+}
+
 final class PomodoroModel: ObservableObject {
     /// One shared instance. The App holds it as a plain `let` (not `@StateObject`), so timer ticks only
     /// redraw the views that show the timer, not the whole app.
@@ -33,7 +46,12 @@ final class PomodoroModel: ObservableObject {
     weak var store: Store?
 
     @Published var phase: PomodoroPhase = .focus
-    @Published var remaining: TimeInterval = 25 * 60
+    /// Time left in the current phase. Lives in `clock`: views that show it must observe `clock`.
+    let clock = PomodoroClock()
+    var remaining: TimeInterval {
+        get { clock.remaining }
+        set { clock.remaining = newValue }
+    }
     @Published var running = false
     @Published var completedFocus = 0
 
@@ -84,8 +102,6 @@ final class PomodoroModel: ObservableObject {
         case .longBreak: return TimeInterval(max(longSec, 1))
         }
     }
-
-    var progress: Double { 1 - remaining / max(duration(phase), 1) }
 
     private func refresh() { if !running { remaining = duration(phase) } }
 

@@ -4,11 +4,6 @@ struct PomodoroView: View {
     @EnvironmentObject var pomo: PomodoroModel
     @EnvironmentObject var store: Store
 
-    private var timeText: String {
-        let t = Int(ceil(pomo.remaining))
-        return String(format: "%02d:%02d", t / 60, t % 60)
-    }
-
     var body: some View {
         HStack(alignment: .top, spacing: 30) {
             timerColumn.frame(maxWidth: .infinity)
@@ -21,15 +16,8 @@ struct PomodoroView: View {
     private var timerColumn: some View {
         VStack(spacing: 22) {
             Text(pomo.phase.rawValue).font(.title2.bold()).foregroundStyle(pomo.phase.color)
-            ZStack {
-                Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 14)
-                Circle().trim(from: 0, to: pomo.progress)
-                    .stroke(pomo.phase.color, style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    // No animation: a new one every tick kept SwiftUI redrawing at the screen's refresh rate.
-                Text(timeText).font(.system(size: 56, weight: .semibold, design: .rounded)).monospacedDigit()
-            }
-            .frame(width: 260, height: 260)
+            PomodoroRing(clock: pomo.clock, phase: pomo.phase, total: pomo.duration(pomo.phase))
+                .frame(width: 260, height: 260)
 
             HStack(spacing: 12) {
                 Button { pomo.running ? pomo.pause() : pomo.start() } label: {
@@ -108,5 +96,24 @@ struct PomodoroView: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// The ring and the time left. Its own view observing only the clock, so the once-a-second tick redraws
+/// just this and not the rest of the Pomodoro screen.
+struct PomodoroRing: View {
+    @ObservedObject var clock: PomodoroClock
+    let phase: PomodoroPhase
+    let total: TimeInterval
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 14)
+            Circle().trim(from: 0, to: clock.progress(of: total))
+                .stroke(phase.color, style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                // No animation: a new one every tick kept SwiftUI redrawing at the screen's refresh rate.
+            Text(clock.text).font(.system(size: 56, weight: .semibold, design: .rounded)).monospacedDigit()
+        }
     }
 }
