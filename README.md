@@ -5,7 +5,7 @@ Free, no account needed, and your data stays on your Mac.
 
 ## ⬇️ Download (no Xcode needed)
 
-**[Download levelUpYourLife for macOS (.dmg, 4.0 MB)](https://github.com/FlaviusA/StudyTrackerForPersonalUse/raw/main/download/levelUpYourLife-macOS.dmg)**
+**[Download levelUpYourLife for macOS (.dmg, 4.2 MB)](https://github.com/FlaviusA/StudyTrackerForPersonalUse/raw/main/download/levelUpYourLife-macOS.dmg)**
 
 - Requires **macOS 14 (Sonoma) or newer**. Works on Apple Silicon and Intel Macs.
 - Version 2.0. The iPhone app isn't included in the download (it has to be built from Xcode, see below).
