@@ -40,6 +40,10 @@ struct ExportMenu: View {
             Button("Wasted time entries") { waste() }
             Button("Attendance") { attendance() }
             Button("Sport activities") { sport() }
+            Divider()
+            Button("Spending – entries") { spendingEntries() }
+            Button("Spending – daily totals") { spendingDaily() }
+            Button("Spending – by category") { spendingByCategory() }
         } label: { Label("Export CSV", systemImage: "square.and.arrow.up") }
         .help("Export your data as a CSV file")
     }
@@ -100,6 +104,46 @@ struct ExportMenu: View {
                          a.km.map { String(format: "%.2f", $0) } ?? "", a.note])
         }
         CSV.save(name: "sport-activities.csv", rows: rows)
+    }
+
+    static func lei(_ v: Double) -> String { String(format: "%.2f", v) }
+
+    private func spendingEntries() {
+        var rows = [["date", "category", "amount_lei", "note"]]
+        let items = store.expenses.sorted { $0.date < $1.date }
+        for e in items { rows.append([CSV.day(e.date), e.category.title, Self.lei(e.amount), e.note]) }
+        rows.append(["TOTAL", "", Self.lei(items.map(\.amount).reduce(0, +)), ""])
+        CSV.save(name: "spending-entries.csv", rows: rows)
+    }
+
+    private func spendingDaily() {
+        let cats = ExpenseCategory.allCases
+        var days: [Date: [ExpenseCategory: Double]] = [:]
+        for e in store.expenses { days[cal.startOfDay(for: e.date), default: [:]][e.category, default: 0] += e.amount }
+        var rows = [["date", "total_lei"] + cats.map { $0.title }]
+        var sums = [ExpenseCategory: Double]()
+        for d in days.keys.sorted() {
+            let m = days[d]!
+            for (c, v) in m { sums[c, default: 0] += v }
+            rows.append([CSV.day(d), Self.lei(m.values.reduce(0, +))] + cats.map { Self.lei(m[$0] ?? 0) })
+        }
+        rows.append(["TOTAL", Self.lei(sums.values.reduce(0, +))] + cats.map { Self.lei(sums[$0] ?? 0) })
+        CSV.save(name: "spending-daily.csv", rows: rows)
+    }
+
+    private func spendingByCategory() {
+        var sums = [ExpenseCategory: (amount: Double, count: Int)]()
+        for e in store.expenses {
+            sums[e.category, default: (0, 0)].amount += e.amount
+            sums[e.category, default: (0, 0)].count += 1
+        }
+        let total = sums.values.map(\.amount).reduce(0, +)
+        var rows = [["category", "amount_lei", "entries", "share_percent"]]
+        for (c, v) in sums.sorted(by: { $0.value.amount > $1.value.amount }) {
+            rows.append([c.title, Self.lei(v.amount), "\(v.count)", String(format: "%.1f", total > 0 ? v.amount / total * 100 : 0)])
+        }
+        rows.append(["TOTAL", Self.lei(total), "\(store.expenses.count)", total > 0 ? "100.0" : "0.0"])
+        CSV.save(name: "spending-by-category.csv", rows: rows)
     }
 
     private func attendance() {

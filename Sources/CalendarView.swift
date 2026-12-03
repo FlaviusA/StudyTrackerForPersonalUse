@@ -32,6 +32,9 @@ struct CalendarView: View {
     private func exams(on day: Date) -> [Exam] {
         store.exams.filter { cal.isDate($0.date, inSameDayAs: day) }.sorted { $0.date < $1.date }
     }
+    private func expenses(on day: Date) -> [Expense] {
+        store.expenses.filter { cal.isDate($0.date, inSameDayAs: day) }.sorted { $0.date < $1.date }
+    }
     private func original(_ e: CalendarEvent) -> CalendarEvent { store.events.first { $0.id == e.id } ?? e }
 
     var body: some View {
@@ -113,6 +116,8 @@ struct CalendarView: View {
         // Built step by step: one long expression is too slow for the compiler to type-check.
         var items: [(String, Color, Bool)] = []
         items += exams(on: day).map { e -> (String, Color, Bool) in ("🎓 " + e.displayTitle, .red, false) }
+        let spent = expenses(on: day).map(\.amount).reduce(0, +)
+        if spent > 0 { items.append(("💸 " + formatLei(spent), .green, false)) }
         items += events(on: day).map { e -> (String, Color, Bool) in (e.title, .blue, false) }
         items += tasks(on: day).map { t -> (String, Color, Bool) in (t.title, .orange, t.done) }
         items += upcomingRepeats(on: day).map { t -> (String, Color, Bool) in ("↻ " + t.title, Color.orange.opacity(0.45), false) }
@@ -158,7 +163,8 @@ struct CalendarView: View {
                 Button { newEvent(on: selected) } label: { Label("Add event", systemImage: "plus") }
             }
             let exs = exams(on: selected)
-        if exs.isEmpty && evs.isEmpty && tks.isEmpty && upcomingRepeats(on: selected).isEmpty {
+            let exps = expenses(on: selected)
+            if exs.isEmpty && evs.isEmpty && tks.isEmpty && exps.isEmpty && upcomingRepeats(on: selected).isEmpty {
                 Text("Nothing on this day. Double-click a day or use Add event.").foregroundStyle(.secondary)
             }
             if !exs.isEmpty {
@@ -175,6 +181,26 @@ struct CalendarView: View {
                         }
                         Spacer()
                         Text(countdownText(p.daysLeft)).font(.caption.bold()).foregroundStyle(.red)
+                    }
+                    .padding(8).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
+            if !exps.isEmpty {
+                HStack {
+                    Text("Spending").font(.subheadline.bold()).foregroundStyle(.green)
+                    Spacer()
+                    Text("Total " + formatLei(exps.map(\.amount).reduce(0, +)))
+                        .font(.subheadline.bold()).monospacedDigit().foregroundStyle(.green)
+                }
+                ForEach(exps) { x in
+                    HStack(spacing: 10) {
+                        RoundedRectangle(cornerRadius: 2).fill(x.category.color).frame(width: 4, height: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(x.category.label)
+                            if !x.note.isEmpty { Text(x.note).font(.caption).foregroundStyle(.secondary) }
+                        }
+                        Spacer()
+                        Text(formatLei(x.amount)).monospacedDigit()
                     }
                     .padding(8).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
                 }

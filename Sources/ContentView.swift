@@ -42,7 +42,7 @@ enum SportSection: String, CaseIterable, Identifiable {
 }
 
 enum LifeSection: String, CaseIterable, Identifiable {
-    case dashboard = "Dashboard", review = "Weekly Review", goals = "Goals", habits = "Habits"
+    case dashboard = "Dashboard", review = "Weekly Review", goals = "Goals", habits = "Habits", spending = "Spending"
     var id: String { rawValue }
     var icon: String {
         switch self {
@@ -50,6 +50,7 @@ enum LifeSection: String, CaseIterable, Identifiable {
         case .review: return "doc.text.magnifyingglass"
         case .goals: return "target"
         case .habits: return "checkmark.circle"
+        case .spending: return "banknote"
         }
     }
 }
@@ -216,6 +217,7 @@ struct ContentView: View {
             case .review: WeeklyReviewView()
             case .goals: GoalsView()
             case .habits: HabitsView()
+            case .spending: SpendingView()
             }
         }
     }

@@ -44,10 +44,11 @@ Free, no account needed, and your data stays on your Mac.
 - **Weekly Review** – week vs previous week, goals, highlights, what's coming up, personal notes, export as PDF.
 - **Goals** – daily / weekly / monthly targets (or limits) with progress bars.
 - **Habits** – daily check-ins with current and best streaks.
+- **Spending** – log money spent per day (in lei) with a category (food, entertainment, clothes, transport, education, health, home & bills, gifts, coffee & snacks, other); totals for today / week / month, breakdown by category, daily totals shown in the Calendar, CSV export.
 
 ## Everywhere
 - Pomodoro timer in the menu bar, notifications (Pomodoro, study nudge, wasted-time limit, goals, exams, weekly review).
-- Backup and restore (File menu or Settings), CSV export, switchable time units.
+- Backup and restore (File menu or Settings), CSV export (incl. spending), switchable time units.
 
 Data is stored locally in `~/Library/Application Support/StudyTracker/` (folder name kept from the app's original name).
 

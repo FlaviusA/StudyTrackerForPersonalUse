@@ -199,3 +199,80 @@ extension Date {
         return c.date(from: c.dateComponents([.year, .month], from: self))!
     }
 }
+
+// MARK: - Spending
+
+enum ExpenseCategory: String, Codable, CaseIterable, Identifiable {
+    case food, entertainment, clothes, transport, education, health, home, gifts, coffee, other
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .food: return "Food"
+        case .entertainment: return "Entertainment"
+        case .clothes: return "Clothes"
+        case .transport: return "Transport"
+        case .education: return "Education"
+        case .health: return "Health"
+        case .home: return "Home & bills"
+        case .gifts: return "Gifts"
+        case .coffee: return "Coffee & snacks"
+        case .other: return "Other"
+        }
+    }
+
+    var emoji: String {
+        switch self {
+        case .food: return "🍔"
+        case .entertainment: return "🎬"
+        case .clothes: return "👕"
+        case .transport: return "🚌"
+        case .education: return "📚"
+        case .health: return "💊"
+        case .home: return "🏠"
+        case .gifts: return "🎁"
+        case .coffee: return "☕"
+        case .other: return "📦"
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .food: return "Groceries, restaurants, delivery"
+        case .entertainment: return "Cinema, games, going out, streaming"
+        case .clothes: return "Clothes, shoes"
+        case .transport: return "Tickets, pass, fuel, taxi"
+        case .education: return "Books, courses, supplies"
+        case .health: return "Pharmacy, doctor, gym"
+        case .home: return "Rent, utilities, internet, phone"
+        case .gifts: return "Presents for others"
+        case .coffee: return "Coffee, snacks, drinks"
+        case .other: return "Anything else"
+        }
+    }
+}
+
+struct Expense: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var date: Date
+    var amount: Double            // in lei
+    var category: ExpenseCategory
+    var note: String = ""
+
+    init(id: UUID = UUID(), date: Date, amount: Double, category: ExpenseCategory, note: String = "") {
+        self.id = id; self.date = date; self.amount = amount; self.category = category; self.note = note
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        date = try c.decode(Date.self, forKey: .date)
+        amount = try c.decode(Double.self, forKey: .amount)
+        // An unknown category (e.g. from a newer version) falls back to Other instead of failing the whole file.
+        category = (try? c.decode(ExpenseCategory.self, forKey: .category)) ?? .other
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+    }
+}
+
+/// "87.50 lei"
+func formatLei(_ amount: Double) -> String { String(format: "%.2f lei", amount) }

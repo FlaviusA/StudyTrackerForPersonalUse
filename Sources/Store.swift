@@ -16,6 +16,7 @@ final class Store: ObservableObject {
     @Published var importedInbox: [String] = [] { didSet { save() } }        // ids of iPhone entries already imported
     @Published var ignoredImports: [String] = [] { didSet { save() } }       // calendar imports the user deleted
     @Published var bankedXP: [BankedXP] = [] { didSet { save() } }           // XP kept from deleted finished tasks
+    @Published var expenses: [Expense] = [] { didSet { save() } }            // money spent (lei)
 
     /// Short message shown at the top of the window (e.g. a new personal record). Not saved.
     @Published var banner: String?
@@ -44,6 +45,7 @@ final class Store: ObservableObject {
         var importedInbox: [String]?
         var ignoredImports: [String]?
         var bankedXP: [BankedXP]?
+        var expenses: [Expense]?
     }
 
     static let folder: URL = {
@@ -81,6 +83,7 @@ final class Store: ObservableObject {
         importedInbox = p.importedInbox ?? []
         ignoredImports = p.ignoredImports ?? []
         bankedXP = p.bankedXP ?? []
+        expenses = p.expenses ?? []
         lastXP = nil      // loaded data isn't a "gain"
     }
 
@@ -88,7 +91,7 @@ final class Store: ObservableObject {
         Payload(sessions: sessions, courses: courses, tasks: tasks, waste: waste, activities: activities,
                 events: events, goals: goals, habits: habits, grades: grades, templates: templates,
                 exams: exams, weekNotes: weekNotes, importedInbox: importedInbox,
-                ignoredImports: ignoredImports, bankedXP: bankedXP)
+                ignoredImports: ignoredImports, bankedXP: bankedXP, expenses: expenses)
     }
 
     private func encoded() -> Data? {
