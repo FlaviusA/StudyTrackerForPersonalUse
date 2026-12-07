@@ -8,6 +8,7 @@ final class Store: ObservableObject {
     @Published var activities: [Activity] = [] { didSet { save() } }
     @Published var events: [CalendarEvent] = [] { didSet { save() } }
     @Published var goals: [Goal] = [] { didSet { save() } }
+    @Published var longGoals: [LongGoal] = [] { didSet { save() } }         // custom long-term goals
     @Published var habits: [Habit] = [] { didSet { save() } }
     @Published var grades: [GradeItem] = [] { didSet { save() } }
     @Published var templates: [WorkoutTemplate] = [] { didSet { save() } }
@@ -37,6 +38,7 @@ final class Store: ObservableObject {
         var activities: [Activity]?
         var events: [CalendarEvent]?
         var goals: [Goal]?
+        var longGoals: [LongGoal]?
         var habits: [Habit]?
         var grades: [GradeItem]?
         var templates: [WorkoutTemplate]?
@@ -75,6 +77,7 @@ final class Store: ObservableObject {
         activities = p.activities ?? []
         events = p.events ?? []
         goals = p.goals ?? []
+        longGoals = p.longGoals ?? []
         habits = p.habits ?? []
         grades = p.grades ?? []
         templates = p.templates ?? []
@@ -89,7 +92,7 @@ final class Store: ObservableObject {
 
     private var payload: Payload {
         Payload(sessions: sessions, courses: courses, tasks: tasks, waste: waste, activities: activities,
-                events: events, goals: goals, habits: habits, grades: grades, templates: templates,
+                events: events, goals: goals, longGoals: longGoals, habits: habits, grades: grades, templates: templates,
                 exams: exams, weekNotes: weekNotes, importedInbox: importedInbox,
                 ignoredImports: ignoredImports, bankedXP: bankedXP, expenses: expenses)
     }

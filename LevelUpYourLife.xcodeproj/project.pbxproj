@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0CCFF89356BAFE1224418A10 /* LifeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 372D110B7AF3154E7FB14C22 /* LifeViews.swift */; };
 		0CF75EAF6522076E70378782 /* AppWordmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B05BDEC015496BA6079857 /* AppWordmark.swift */; };
+		0EF422ED6AD86B4E788E94C3 /* LongGoalsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F44FED40B79E175F27A987C /* LongGoalsView.swift */; };
 		10BAFFD28AA6F2816A166EC6 /* ExamModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FED8851F73A0DF5650825BC8 /* ExamModel.swift */; };
 		146389823A644709BC4FB9B2 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26D7C4D678C0BADA5A59CF70 /* OverviewView.swift */; };
 		15D671DC3F1F6333FF5B3654 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFA1EF48BB3CAE286A0FB4DC /* Store.swift */; };
@@ -88,6 +89,7 @@
 		91F794E11DEC71E1E0F9BF7F /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
 		9499BEC1E00D9AFE1455BF14 /* MobileSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileSync.swift; sourceTree = "<group>"; };
 		95F7120BCDD17E3F88D1176A /* Growth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Growth.swift; sourceTree = "<group>"; };
+		9F44FED40B79E175F27A987C /* LongGoalsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LongGoalsView.swift; sourceTree = "<group>"; };
 		A070D7F6F4B7ADB7641B2E4F /* Notifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifier.swift; sourceTree = "<group>"; };
 		AAAFC2A9B70EE0E427A06FB4 /* SportViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SportViews.swift; sourceTree = "<group>"; };
 		AB8C311610D14675067C3295 /* PomodoroModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PomodoroModel.swift; sourceTree = "<group>"; };
@@ -125,6 +127,7 @@
 				95F7120BCDD17E3F88D1176A /* Growth.swift */,
 				67440C7F9DE1AFFAC1BF2FE2 /* LevelUpYourLifeApp.swift */,
 				372D110B7AF3154E7FB14C22 /* LifeViews.swift */,
+				9F44FED40B79E175F27A987C /* LongGoalsView.swift */,
 				4287614BE884EE628F097FC1 /* MenuBarAndSettings.swift */,
 				7318C71D562B3F0562573B37 /* Models.swift */,
 				A070D7F6F4B7ADB7641B2E4F /* Notifier.swift */,
@@ -292,6 +295,7 @@
 				34C57538BDA3B45649CAE82C /* Growth.swift in Sources */,
 				5842C28F8C263DFA3B2489BC /* LevelUpYourLifeApp.swift in Sources */,
 				0CCFF89356BAFE1224418A10 /* LifeViews.swift in Sources */,
+				0EF422ED6AD86B4E788E94C3 /* LongGoalsView.swift in Sources */,
 				264FF87A02A5065803978215 /* MenuBarAndSettings.swift in Sources */,
 				96B8E8860526418C65F41806 /* Models.swift in Sources */,
 				BC9C02FA4ECCE52F8A268FAC /* Notifier.swift in Sources */,

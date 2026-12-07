@@ -104,6 +104,121 @@ func formatGoalNumber(_ v: Double) -> String {
     v == v.rounded() ? String(Int(v)) : String(format: "%.1f", v)
 }
 
+// MARK: - Long-term goals
+
+/// How a long-term goal measures progress.
+enum LongGoalKind: String, Codable, CaseIterable, Identifiable {
+    case number       // a custom number you log yourself (books read, € saved, km climbed…)
+    case milestones   // a checklist of steps
+    case tracked      // counted from data the app already has (study hours, km run…) since the start date
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .number: return "Custom number"
+        case .milestones: return "Milestones"
+        case .tracked: return "From app data"
+        }
+    }
+    var hint: String {
+        switch self {
+        case .number: return "You log progress yourself, e.g. “Read 24 books”, “Save 5000 lei”."
+        case .milestones: return "A checklist of steps, e.g. “Learn Spanish”: A1, A2, B1, exam."
+        case .tracked: return "Counted automatically since the start date, e.g. “500 h of study”, “300 km run”."
+        }
+    }
+}
+
+struct LongGoalEntry: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var date = Date()
+    var amount: Double
+    var note: String = ""
+
+    init(id: UUID = UUID(), date: Date = Date(), amount: Double, note: String = "") {
+        self.id = id; self.date = date; self.amount = amount; self.note = note
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        date = try c.decode(Date.self, forKey: .date)
+        amount = try c.decode(Double.self, forKey: .amount)
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+    }
+}
+
+struct Milestone: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var title: String
+    var doneDate: Date? = nil
+    var done: Bool { doneDate != nil }
+}
+
+struct LongGoal: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var title: String
+    var note: String = ""
+    var kind: LongGoalKind = .number
+    var start = Calendar.current.startOfDay(for: Date())
+    var deadline: Date? = nil
+    var target: Double = 10
+    var unit: String = ""
+    var metric: GoalMetric? = nil            // only for .tracked
+    var entries: [LongGoalEntry] = []        // only for .number
+    var milestones: [Milestone] = []         // only for .milestones
+    var achieved: Date? = nil                // set when you mark it achieved
+
+    init(title: String = "", kind: LongGoalKind = .number) {
+        self.title = title; self.kind = kind
+    }
+
+    /// Every key but id/title/kind is optional, so files from older or newer versions still load.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+        kind = (try? c.decode(LongGoalKind.self, forKey: .kind)) ?? .number
+        start = try c.decodeIfPresent(Date.self, forKey: .start) ?? Date()
+        deadline = try c.decodeIfPresent(Date.self, forKey: .deadline)
+        target = try c.decodeIfPresent(Double.self, forKey: .target) ?? 1
+        unit = try c.decodeIfPresent(String.self, forKey: .unit) ?? ""
+        metric = try? c.decodeIfPresent(GoalMetric.self, forKey: .metric)
+        entries = try c.decodeIfPresent([LongGoalEntry].self, forKey: .entries) ?? []
+        milestones = try c.decodeIfPresent([Milestone].self, forKey: .milestones) ?? []
+        achieved = try c.decodeIfPresent(Date.self, forKey: .achieved)
+    }
+
+    var icon: String {
+        switch kind {
+        case .number: return "flag.checkered"
+        case .milestones: return "list.bullet.clipboard"
+        case .tracked: return metric?.icon ?? "chart.line.uptrend.xyaxis"
+        }
+    }
+    var displayUnit: String {
+        switch kind {
+        case .number: return unit
+        case .milestones: return "steps"
+        case .tracked: return metric?.unit ?? ""
+        }
+    }
+}
+
+/// Metrics that make sense as a long-term total (a "stay under" limit doesn't).
+let longGoalMetrics = GoalMetric.allCases.filter { !$0.isLimit }
+
+struct LongGoalProgress {
+    let value: Double
+    let target: Double
+    var fraction: Double { target > 0 ? min(value / target, 1) : 0 }
+    var reached: Bool { target > 0 && value >= target }
+    /// Days until the deadline (negative = past it). Nil without a deadline.
+    let daysLeft: Int?
+    /// Where you'd be today if progress were spread evenly from start to deadline. Nil without a deadline.
+    let expected: Double?
+    var onTrack: Bool { expected.map { value >= $0 } ?? true }
+}
+
 // MARK: - Habits
 
 struct Habit: Identifiable, Codable, Equatable {
@@ -300,6 +415,33 @@ extension Store {
 
     func progress(_ g: Goal, at d: Date = Date()) -> GoalProgress {
         GoalProgress(value: value(g.metric, in: interval(g.period, containing: d)), target: g.target, isLimit: g.metric.isLimit)
+    }
+
+    func progress(_ g: LongGoal, now: Date = Date()) -> LongGoalProgress {
+        let start = cal.startOfDay(for: g.start)
+        let value: Double, target: Double
+        switch g.kind {
+        case .number:
+            value = g.entries.map(\.amount).reduce(0, +); target = g.target
+        case .milestones:
+            value = Double(g.milestones.filter(\.done).count); target = Double(g.milestones.count)
+        case .tracked:
+            // Counts from the start date up to now (or the end of the deadline day, if that has passed).
+            let deadlineEnd = g.deadline.map { cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: $0))! }
+            let end = max(start, min(now, deadlineEnd ?? now))
+            value = g.metric.map { self.value($0, in: DateInterval(start: start, end: end)) } ?? 0
+            target = g.target
+        }
+        var daysLeft: Int?, expected: Double?
+        if let dl = g.deadline {
+            let due = cal.startOfDay(for: dl), today = cal.startOfDay(for: now)
+            daysLeft = cal.dateComponents([.day], from: today, to: due).day
+            let total = due.timeIntervalSince(start)
+            if total > 0 {
+                expected = target * min(max(now.timeIntervalSince(start) / total, 0), 1)
+            }
+        }
+        return LongGoalProgress(value: value, target: target, daysLeft: daysLeft, expected: expected)
     }
 
     /// XP earned inside an interval (nil = all time). Attendance has no dates, so it only counts all-time.

@@ -164,9 +164,16 @@ struct LifeDashboardView: View {
 
                 // Goals
                 Text("Goals").font(.headline)
-                if store.goals.isEmpty {
+                let longActive = store.longGoals.filter { $0.achieved == nil }
+                if !longActive.isEmpty {
+                    VStack(spacing: 12) {
+                        ForEach(longActive) { g in LongGoalHeader(goal: g, progress: store.progress(g), compact: true) }
+                    }
+                    .padding(12).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+                }
+                if store.goals.isEmpty && longActive.isEmpty {
                     Text("No goals yet. Add some in Life → Goals.").foregroundStyle(.secondary)
-                } else {
+                } else if !store.goals.isEmpty {
                     VStack(spacing: 12) {
                         ForEach(store.goals) { g in GoalRow(goal: g, progress: store.progress(g), compact: true) }
                     }
@@ -216,10 +223,43 @@ struct GoalsView: View {
     @EnvironmentObject var store: Store
     @State private var editing: Goal?
     @State private var isNew = false
+    @State private var editingLong: LongGoal?
+    @State private var isNewLong = false
+    @State private var showAchieved = false
+
+    private var activeLong: [LongGoal] { store.longGoals.filter { $0.achieved == nil } }
+    private var achievedLong: [LongGoal] {
+        store.longGoals.filter { $0.achieved != nil }.sorted { ($0.achieved ?? .distantPast) > ($1.achieved ?? .distantPast) }
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                // Long-term goals
+                Text("Long-term goals").font(.title3.bold())
+                if store.longGoals.isEmpty {
+                    Text("Your own big goals with an optional deadline, e.g. “Read 24 books in 2027”, “Save 5000 lei”, “500 h of study by June” or “Learn Spanish” as a list of steps.")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(activeLong) { g in
+                    LongGoalCard(goal: g) { isNewLong = false; editingLong = g }
+                }
+                Button(action: newLong) { Label("Add long-term goal", systemImage: "plus") }
+                if !achievedLong.isEmpty {
+                    DisclosureGroup("Achieved (\(achievedLong.count))", isExpanded: $showAchieved) {
+                        VStack(spacing: 12) {
+                            ForEach(achievedLong) { g in
+                                LongGoalCard(goal: g) { isNewLong = false; editingLong = g }
+                            }
+                        }
+                        .padding(.top, 6)
+                    }
+                }
+
+                Divider().padding(.vertical, 6)
+
+                // Recurring goals
+                Text("Daily, weekly and monthly goals").font(.title3.bold())
                 if store.goals.isEmpty {
                     Text("Set targets like “15 h study per week”, “100 push-ups a day” or “at most 7 h wasted per week”.")
                         .foregroundStyle(.secondary)
@@ -233,16 +273,17 @@ struct GoalsView: View {
                     }
                     .padding(12).background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
                 }
-                Button { isNew = true; editing = Goal(metric: .studyTime, period: .week, target: 10) } label: {
-                    Label("Add goal", systemImage: "plus")
-                }
+                Button(action: newRecurring) { Label("Add daily/weekly/monthly goal", systemImage: "plus") }
             }
             .padding()
         }
         .navigationTitle("Goals")
         .toolbar {
             ToolbarItem {
-                Button { isNew = true; editing = Goal(metric: .studyTime, period: .week, target: 10) } label: {
+                Menu {
+                    Button("Long-term goal…", action: newLong)
+                    Button("Daily, weekly or monthly goal…", action: newRecurring)
+                } label: {
                     Label("Add goal", systemImage: "plus")
                 }
             }
@@ -252,7 +293,15 @@ struct GoalsView: View {
                 if let i = store.goals.firstIndex(where: { $0.id == saved.id }) { store.goals[i] = saved } else { store.goals.append(saved) }
             }
         }
+        .sheet(item: $editingLong) { g in
+            LongGoalSheet(goal: g, isNew: isNewLong) { saved in
+                if let i = store.longGoals.firstIndex(where: { $0.id == saved.id }) { store.longGoals[i] = saved } else { store.longGoals.append(saved) }
+            }
+        }
     }
+
+    private func newLong() { isNewLong = true; editingLong = LongGoal() }
+    private func newRecurring() { isNew = true; editing = Goal(metric: .studyTime, period: .week, target: 10) }
 }
 
 struct GoalSheet: View {
