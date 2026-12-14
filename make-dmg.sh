@@ -14,6 +14,11 @@ xcodebuild -project LevelUpYourLife.xcodeproj -scheme LevelUpYourLife -configura
 
 STAGE=$(mktemp -d)
 cp -R build/Build/Products/Release/levelUpYourLife.app "$STAGE/$APP_NAME.app"
+# Remove the built copy so macOS doesn't keep a second levelUpYourLife.app around that gets in the
+# way of installing from the disk image (the copy inside the DMG is the one to use).
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+"$LSREGISTER" -u build/Build/Products/Release/levelUpYourLife.app 2>/dev/null || true
+rm -rf build/Build/Products/Release/levelUpYourLife.app
 ln -s /Applications "$STAGE/Applications"
 cat > "$STAGE/READ ME FIRST.txt" <<'TXT'
 Install: drag "levelUpYourLife" onto the Applications folder.

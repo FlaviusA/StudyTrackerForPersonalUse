@@ -14,7 +14,9 @@ struct MenuBarLabel: View {
     }
 
     var body: some View {
-        if pomo.running || clock.remaining < pomo.duration(pomo.phase) {
+        if pomo.ringing {
+            Image(systemName: "bell.and.waves.left.and.right.fill")
+        } else if pomo.running || clock.remaining < pomo.duration(pomo.phase) {
             Text("\(pomo.phase == .focus ? "◉" : "☕︎") \(clock.text)").monospacedDigit()
         } else {
             Image(systemName: "timer")
@@ -33,6 +35,10 @@ struct MenuBarTimerView: View {
             if pomo.logToStudy {
                 Text("Logs to: \(pomo.subject.isEmpty ? "Focus session" : pomo.subject)")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            if pomo.ringing {
+                Button { pomo.stopSound() } label: { Label("Stop alarm", systemImage: "bell.slash.fill") }
+                    .buttonStyle(.borderedProminent).tint(.orange)
             }
             HStack {
                 Button(pomo.running ? "Pause" : "Start") { pomo.running ? pomo.pause() : pomo.start() }

@@ -31,6 +31,12 @@ struct PomodoroView: View {
                     .controlSize(.large)
             }
 
+            if pomo.ringing {
+                Button { pomo.stopSound() } label: { Label("Stop alarm", systemImage: "bell.slash.fill") }
+                    .buttonStyle(.borderedProminent).tint(.orange).controlSize(.large)
+                    .keyboardShortcut(.cancelAction)
+            }
+
             HStack(spacing: 8) {
                 ForEach(0..<max(pomo.cycles, 1), id: \.self) { i in
                     Circle()
@@ -68,18 +74,30 @@ struct PomodoroView: View {
             }
             SwiftUI.Section("Alarm sound") {
                 Picker("Sound", selection: $pomo.soundID) {
-                    SwiftUI.Section("macOS sounds") {
-                        ForEach(pomo.allSoundOptions.filter { $0.id.hasPrefix("system:") }, id: \.id) {
-                            Text($0.name).tag($0.id)
+                    if !PomodoroModel.ringtones.isEmpty {
+                        SwiftUI.Section("Ringtones (longer)") {
+                            ForEach(PomodoroModel.ringtones, id: \.id) { Text($0.name).tag($0.id) }
                         }
+                    }
+                    if !PomodoroModel.alertTones.isEmpty {
+                        SwiftUI.Section("Alert tones") {
+                            ForEach(PomodoroModel.alertTones, id: \.id) { Text($0.name).tag($0.id) }
+                        }
+                    }
+                    SwiftUI.Section("macOS sounds") {
+                        ForEach(pomo.systemSoundOptions, id: \.id) { Text($0.name).tag($0.id) }
                     }
                     if !pomo.customSounds.isEmpty {
                         SwiftUI.Section("My sounds") {
-                            ForEach(pomo.allSoundOptions.filter { $0.id.hasPrefix("custom:") }, id: \.id) {
-                                Text($0.name).tag($0.id)
-                            }
+                            ForEach(pomo.customSoundOptions, id: \.id) { Text($0.name).tag($0.id) }
                         }
                     }
+                }
+                Picker("Keep ringing", selection: $pomo.ringMode) {
+                    ForEach(PomodoroModel.RingMode.allCases) { Text($0.label).tag($0) }
+                }
+                if pomo.ringMode == .timed {
+                    LabeledContent("Ring for") { DurationPicker(seconds: $pomo.ringTime, showHours: false) }
                 }
                 HStack {
                     Button { pomo.playSelected() } label: { Label("Preview", systemImage: "speaker.wave.2.fill") }

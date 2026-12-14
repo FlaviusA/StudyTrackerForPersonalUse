@@ -42,6 +42,42 @@ final class PomodoroModel: ObservableObject {
     /// The system sounds that exist on this Mac. Looked up once: `NSSound(named:)` searches folders on disk.
     static let availableSystemSounds = systemSounds.filter { NSSound(named: $0) != nil }
 
+    /// The iPhone-style ringtones and alert tones macOS keeps for FaceTime and Clock. They're longer and
+    /// louder than the short system sounds. Read from the system at runtime (not bundled), so a Mac
+    /// without them just shows fewer options.
+    private static let toneLibrary = URL(fileURLWithPath:
+        "/System/Library/PrivateFrameworks/ToneLibrary.framework/Versions/A/Resources", isDirectory: true)
+    static let ringtones: [(id: String, name: String)] = tones(in: ["Ringtones"], prefix: "ringtone:")
+    static let alertTones: [(id: String, name: String)] =
+        tones(in: ["AlertTones/Modern", "AlertTones/Classic", "AlertTones/EncoreInfinitum"], prefix: "tone:")
+
+    private static func tones(in dirs: [String], prefix: String) -> [(id: String, name: String)] {
+        let fm = FileManager.default
+        var out: [(id: String, name: String)] = []
+        for dir in dirs {
+            let files = (try? fm.contentsOfDirectory(atPath: toneLibrary.appendingPathComponent(dir).path)) ?? []
+            for f in files where f.hasSuffix(".m4r") || f.hasSuffix(".caf") {
+                var name = (f as NSString).deletingPathExtension
+                if name.hasSuffix("-EncoreInfinitum") { name = String(name.dropLast(16)) + " (Encore)" }
+                out.append((id: prefix + dir + "/" + f, name: name))
+            }
+        }
+        return out.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// What the alarm does when a phase ends.
+    enum RingMode: String, CaseIterable, Identifiable {
+        case once, timed, untilStopped
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .once: return "Play once"
+            case .timed: return "For a set time"
+            case .untilStopped: return "Until I stop it"
+            }
+        }
+    }
+
     private let defaults = UserDefaults.standard
     weak var store: Store?
 
@@ -63,6 +99,16 @@ final class PomodoroModel: ObservableObject {
     @Published var logToStudy: Bool { didSet { defaults.set(logToStudy, forKey: "pomo.log") } }
     @Published var subject: String { didSet { defaults.set(subject, forKey: "pomo.subject") } }
     @Published var soundID: String { didSet { defaults.set(soundID, forKey: "pomo.sound") } }
+    @Published var ringMode: RingMode { didSet { defaults.set(ringMode.rawValue, forKey: "pomo.ringMode") } }
+    /// How long the alarm loops in `.timed` mode.
+    @Published var ringTime: Int {
+        didSet {
+            if ringTime < 1 { ringTime = 1; return }
+            defaults.set(ringTime, forKey: "pomo.ringTime")
+        }
+    }
+    /// True while the end-of-phase alarm (or a preview) is sounding; shows the Stop alarm button.
+    @Published private(set) var ringing = false
     @Published var customSounds: [CustomSound] {
         didSet { defaults.set(try? JSONEncoder().encode(customSounds), forKey: "pomo.custom") }
     }
@@ -70,6 +116,7 @@ final class PomodoroModel: ObservableObject {
     private var endDate: Date?
     private var timer: Timer?
     private var player: NSSound?
+    private var ringTimer: Timer?
 
     private let soundsDir: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -88,6 +135,8 @@ final class PomodoroModel: ObservableObject {
         logToStudy = d.object(forKey: "pomo.log") as? Bool ?? true
         subject = d.string(forKey: "pomo.subject") ?? ""
         soundID = d.string(forKey: "pomo.sound") ?? "system:Glass"
+        ringMode = RingMode(rawValue: d.string(forKey: "pomo.ringMode") ?? "") ?? .timed
+        ringTime = max(d.object(forKey: "pomo.ringTime") as? Int ?? 60, 1)
         if let data = d.data(forKey: "pomo.custom"),
            let list = try? JSONDecoder().decode([CustomSound].self, from: data) {
             customSounds = list
@@ -106,7 +155,13 @@ final class PomodoroModel: ObservableObject {
     private func refresh() { if !running { remaining = duration(phase) } }
 
     // MARK: controls
+    /// Start from the UI: also silences a ringing alarm.
     func start() {
+        stopSound()
+        begin()
+    }
+
+    private func begin() {
         guard !running else { return }
         endDate = Date().addingTimeInterval(remaining)
         running = true
@@ -123,6 +178,7 @@ final class PomodoroModel: ObservableObject {
     }
 
     func pause() {
+        stopSound()
         guard running, let end = endDate else { return }
         remaining = max(0, end.timeIntervalSinceNow)    // keep the exact time left, not the rounded one
         stopTimer()
@@ -130,12 +186,14 @@ final class PomodoroModel: ObservableObject {
     }
 
     func reset() {
+        stopSound()
         stopTimer()
         Notifier.shared.cancelPomodoro()
         remaining = duration(phase)
     }
 
     func skip() {
+        stopSound()
         stopTimer()
         Notifier.shared.cancelPomodoro()
         advance(logging: false)
@@ -157,9 +215,13 @@ final class PomodoroModel: ObservableObject {
 
     private func finish() {
         stopTimer()
-        playSelected()
+        switch ringMode {
+        case .once: play(soundID, ringFor: 0)
+        case .timed: play(soundID, ringFor: ringTime)
+        case .untilStopped: play(soundID, ringFor: -1)
+        }
         advance(logging: true)
-        if autoStart { start() }
+        if autoStart { begin() }    // keeps the alarm going; start() would silence it
     }
 
     private func advance(logging: Bool) {
@@ -181,25 +243,50 @@ final class PomodoroModel: ObservableObject {
     }
 
     // MARK: sounds
-    var allSoundOptions: [(id: String, name: String)] {
-        let sys = Self.availableSystemSounds.map { (id: "system:\($0)", name: $0) }
-        return sys + customSounds.map { (id: "custom:\($0.id.uuidString)", name: $0.name) }
+    var systemSoundOptions: [(id: String, name: String)] {
+        Self.availableSystemSounds.map { (id: "system:\($0)", name: $0) }
     }
 
-    func playSelected() { play(soundID) }
+    var customSoundOptions: [(id: String, name: String)] {
+        customSounds.map { (id: "custom:\($0.id.uuidString)", name: $0.name) }
+    }
 
-    func play(_ id: String) {
-        player?.stop()
-        if id.hasPrefix("system:") {
-            player = NSSound(named: String(id.dropFirst(7)))
-        } else if id.hasPrefix("custom:"),
-                  let c = customSounds.first(where: { "custom:\($0.id.uuidString)" == id }) {
-            player = NSSound(contentsOf: soundsDir.appendingPathComponent(c.file), byReference: false)
+    /// Preview: plays the chosen sound once.
+    func playSelected() { play(soundID, ringFor: 0) }
+
+    /// Plays a sound. `ringFor`: 0 = once, > 0 = loop for that many seconds, -1 = loop until `stopSound()`.
+    private func play(_ id: String, ringFor: Int) {
+        stopSound()
+        player = sound(for: id) ?? NSSound(named: "Glass")    // a vanished ringtone still rings
+        guard let player else { return }
+        player.loops = ringFor != 0
+        player.play()
+        ringing = true
+        let length = ringFor == 0 ? player.duration : TimeInterval(ringFor)
+        if ringFor >= 0 {
+            let t = Timer(timeInterval: max(length, 0.5), repeats: false) { [weak self] _ in self?.stopSound() }
+            RunLoop.main.add(t, forMode: .common)
+            ringTimer = t
         }
-        player?.play()
     }
 
-    func stopSound() { player?.stop() }
+    private func sound(for id: String) -> NSSound? {
+        if id.hasPrefix("system:") { return NSSound(named: String(id.dropFirst(7))) }
+        for prefix in ["ringtone:", "tone:"] where id.hasPrefix(prefix) {
+            let url = Self.toneLibrary.appendingPathComponent(String(id.dropFirst(prefix.count)))
+            return NSSound(contentsOf: url, byReference: true)
+        }
+        if id.hasPrefix("custom:"), let c = customSounds.first(where: { "custom:\($0.id.uuidString)" == id }) {
+            return NSSound(contentsOf: soundsDir.appendingPathComponent(c.file), byReference: false)
+        }
+        return nil
+    }
+
+    func stopSound() {
+        ringTimer?.invalidate(); ringTimer = nil
+        player?.stop(); player = nil
+        if ringing { ringing = false }
+    }
 
     func uploadSound() {
         let panel = NSOpenPanel()
@@ -213,7 +300,7 @@ final class PomodoroModel: ObservableObject {
             let c = CustomSound(name: src.deletingPathExtension().lastPathComponent, file: file)
             customSounds.append(c)
             soundID = "custom:\(c.id.uuidString)"
-            play(soundID)
+            playSelected()
         } catch {
             let alert = NSAlert(error: error)
             alert.runModal()

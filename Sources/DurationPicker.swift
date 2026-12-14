@@ -4,6 +4,7 @@ import SwiftUI
 struct DurationPicker: View {
     @Binding var seconds: Int
     var showSeconds = true
+    var showHours = true
 
     private func clamp(_ v: Int, _ r: ClosedRange<Int>) -> Int { min(max(v, r.lowerBound), r.upperBound) }
 
@@ -12,8 +13,10 @@ struct DurationPicker: View {
                 set: { seconds = clamp($0, 0...99) * 3600 + seconds % 3600 })
     }
     private var m: Binding<Int> {
-        Binding(get: { (seconds % 3600) / 60 },
-                set: { seconds = (seconds / 3600) * 3600 + clamp($0, 0...59) * 60 + seconds % 60 })
+        Binding(get: { showHours ? (seconds % 3600) / 60 : seconds / 60 },
+                set: { seconds = showHours
+                        ? (seconds / 3600) * 3600 + clamp($0, 0...59) * 60 + seconds % 60
+                        : clamp($0, 0...99) * 60 + seconds % 60 })
     }
     private var s: Binding<Int> {
         Binding(get: { seconds % 60 },
@@ -22,8 +25,9 @@ struct DurationPicker: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            unit(h, "h", 0...99)
-            unit(m, "m", 0...59)
+            if showHours { unit(h, "h", 0...99) }
+            // Without an hours field, minutes go up to 99 so nothing is hidden.
+            unit(m, "m", showHours ? 0...59 : 0...99)
             if showSeconds { unit(s, "s", 0...59) }
         }
     }
