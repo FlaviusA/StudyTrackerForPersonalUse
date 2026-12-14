@@ -60,6 +60,10 @@ The user gave standing permission for steps 1–4 in this repo (2026-12-14). No 
 - Don't launch a test build while the installed app is running (`pgrep -lf levelUpYourLife.app`). Both copies share data.json and one can overwrite the other's changes.
 - Apart from that label, the version goes into the **download only**: the DMG file `levelUpYourLife-v<N>.dmg` and its window name "levelUpYourLife v<N>". It also shows as the app's version in Finder's Get Info. The installed app stays **`levelUpYourLife.app`** so that each update replaces the old one in Applications. Never put the version in `PRODUCT_NAME` or `CFBundleDisplayName` (the user chose this on 2026-12-14).
 
+## Updating the installed app
+
+`update-app.command` (repo root) is the user's updater. It installs the newest `levelUpYourLife-v<N>.dmg` from `download/` or from GitHub (it asks, or takes `--local` / `--github`, plus `--force`). It verifies the `.sha256`, quits the app, swaps `/Applications/levelUpYourLife.app` and opens it. It relies on the DMG naming above and on the `.sha256` next to each DMG, so keep both when changing `make-dmg.sh`. Only run it yourself (not with `--force`) when the user asks: it replaces their installed app.
+
 ## Release DMG
 
 Run `./make-dmg.sh [--next]`. It builds Release into `build/`, packages `dist/levelUpYourLife-v<N>.dmg`, puts it in `download/` with its `.sha256` (removing the previous one), updates the README, and **deletes and unregisters its own built .app** afterwards. Don't open or mount the DMG as part of testing. If you do mount it, detach it with `hdiutil detach` before finishing.

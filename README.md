@@ -16,6 +16,8 @@ Free, no account needed, and your data stays on your Mac.
 3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the levelUpYourLife message, then confirm with your password.
 4. From then on it opens normally.
 
+**Update to a new version** – run `./update-app.command` from this repo (or double-click it in Finder). It asks whether to install from the repo's `download/` folder or from GitHub, checks the DMG's checksum, quits the app, replaces it in Applications and opens the new version. Your data isn't touched. Skip the question with `--local` or `--github`. Add `--force` to reinstall the same version.
+
 **Optional: check the download** – in Terminal, run `shasum -a 256 ~/Downloads/levelUpYourLife-v3.dmg` and compare the result with [levelUpYourLife-v3.dmg.sha256](download/levelUpYourLife-v3.dmg.sha256).
 
 ## Study
