@@ -45,15 +45,21 @@ Only `/Applications/levelUpYourLife.app` (the one the user installed) should rem
 When a change to the app is finished and compiles, without being asked again:
 
 1. Commit the change itself (as the user, per `commit-as-me`) with a message in the repo's style, e.g. `Pomodoro: ...`.
-2. Run `./make-dmg.sh` so `download/levelUpYourLife-macOS.dmg` (and its `.sha256`) has the new app. Run it with the sandbox disabled if `hdiutil` fails.
-3. Commit the rebuilt DMG separately: `Rebuild the downloadable DMG with <feature>`.
+2. Run `./make-dmg.sh --next`. Every new build gets the next version number (see Versions below). It writes `download/levelUpYourLife-v<N>.dmg` and its `.sha256`, removes the previous version's DMG from `download/`, and updates the README link, size and "Version N" line. Run it with the sandbox disabled if `hdiutil` fails.
+3. Commit the version bump, the new DMG, the removed old one and the README together (`git add -A download project.yml README.md`): `Rebuild the downloadable DMG as v<N> with <feature>`.
 4. `git push` to `origin` (the `main` branch, GitHub FlaviusA/StudyTrackerForPersonalUse).
 5. Run the leftover-copy check above and report what was pushed.
 
 The user gave standing permission for steps 1–4 in this repo (2026-12-14). No need to ask first.
 
+## Versions
+
+- The macOS app's version is a whole number: v1, v2, v3 ... It started at **1** on 2026-12-14. It's stored in the macOS target's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, the first ones in the file. The iPhone target has its own version, which this doesn't touch.
+- Each new DMG gets a new version. `./make-dmg.sh --next` raises it by 1 and then builds. Use plain `./make-dmg.sh` only to rebuild the same version, for example after a failed build.
+- The version goes into the **download only**: the DMG file `levelUpYourLife-v<N>.dmg` and its window name "levelUpYourLife v<N>". It also shows as the app's version in Finder's Get Info. The installed app stays **`levelUpYourLife.app`** so that each update replaces the old one in Applications. Never put the version in `PRODUCT_NAME` or `CFBundleDisplayName` (the user chose this on 2026-12-14).
+
 ## Release DMG
 
-Run `./make-dmg.sh`. It builds Release into `build/`, packages `dist/levelUpYourLife-<version>.dmg`, copies it to `download/levelUpYourLife-macOS.dmg` with its `.sha256`, and **deletes and unregisters its own built .app** afterwards. Don't open or mount the DMG as part of testing. If you do mount it, detach it with `hdiutil detach` before finishing.
+Run `./make-dmg.sh [--next]`. It builds Release into `build/`, packages `dist/levelUpYourLife-v<N>.dmg`, puts it in `download/` with its `.sha256` (removing the previous one), updates the README, and **deletes and unregisters its own built .app** afterwards. Don't open or mount the DMG as part of testing. If you do mount it, detach it with `hdiutil detach` before finishing.
 
 Commits that go with a DMG rebuild follow the `commit-as-me` skill (the commit is by the user only, with no Claude lines).

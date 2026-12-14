@@ -5,10 +5,10 @@ Free, no account needed, and your data stays on your Mac.
 
 ## ⬇️ Download (no Xcode needed)
 
-**[Download levelUpYourLife for macOS (.dmg, 4.2 MB)](https://github.com/FlaviusA/StudyTrackerForPersonalUse/raw/main/download/levelUpYourLife-macOS.dmg)**
+**[Download levelUpYourLife for macOS (.dmg, 4.5 MB)](https://github.com/FlaviusA/StudyTrackerForPersonalUse/raw/main/download/levelUpYourLife-v1.dmg)**
 
 - Requires **macOS 14 (Sonoma) or newer**. Works on Apple Silicon and Intel Macs.
-- Version 2.0. The iPhone app isn't included in the download (it has to be built from Xcode, see below).
+- Version 1. The iPhone app isn't included in the download (it has to be built from Xcode, see below).
 
 **Install**
 1. Open the downloaded `.dmg` and drag **levelUpYourLife** onto the **Applications** folder.
@@ -16,7 +16,7 @@ Free, no account needed, and your data stays on your Mac.
 3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the levelUpYourLife message, then confirm with your password.
 4. From then on it opens normally.
 
-**Optional: check the download** – in Terminal, run `shasum -a 256 ~/Downloads/levelUpYourLife-macOS.dmg` and compare the result with [levelUpYourLife-macOS.dmg.sha256](download/levelUpYourLife-macOS.dmg.sha256).
+**Optional: check the download** – in Terminal, run `shasum -a 256 ~/Downloads/levelUpYourLife-v1.dmg` and compare the result with [levelUpYourLife-v1.dmg.sha256](download/levelUpYourLife-v1.dmg.sha256).
 
 ## Study
 - **Study Log** – log sessions with subject, start time and duration; edit, sort, group by day or subject.
@@ -68,10 +68,11 @@ xcodegen generate
 open LevelUpYourLife.xcodeproj
 ```
 
-To build a shareable installer (`dist/levelUpYourLife-<version>.dmg`):
+To build a shareable installer (`dist/levelUpYourLife-v<version>.dmg`, also copied to `download/`):
 
 ```sh
-./make-dmg.sh
+./make-dmg.sh          # current version
+./make-dmg.sh --next   # raise the version by 1 first (1 → 2 → 3 ...)
 ```
 
 The app is not notarized, so on first launch other Macs need: System Settings → Privacy & Security → **Open Anyway**.

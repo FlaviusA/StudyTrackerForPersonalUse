@@ -16,8 +16,9 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "levelUpYourLife"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
-        MARKETING_VERSION: "2.0"
-        CURRENT_PROJECT_VERSION: "2"
+        # macOS app version: whole numbers (1, 2, 3, ...), bumped with ./make-dmg.sh --next.
+        MARKETING_VERSION: "1"
+        CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         CODE_SIGN_IDENTITY: "-"
         ENABLE_APP_SANDBOX: NO

@@ -1,12 +1,22 @@
 #!/bin/zsh
 # Builds levelUpYourLife as a universal (Apple Silicon + Intel) app and packages it into a
-# drag-to-Applications disk image: dist/levelUpYourLife-<version>.dmg
+# drag-to-Applications disk image: dist/levelUpYourLife-v<version>.dmg, copied to download/.
+#   ./make-dmg.sh          build the current version
+#   ./make-dmg.sh --next   raise the macOS app version by 1 first (1 → 2 → 3 ...), then build
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# The macOS target's version is the first MARKETING_VERSION in project.yml.
 VERSION=$(grep 'MARKETING_VERSION' project.yml | head -1 | sed -E 's/.*"(.*)".*/\1/')
+if [[ "${1:-}" == "--next" ]]; then
+  VERSION=$((VERSION + 1))
+  # Only the first match (the macOS target): the iPhone target keeps its own version.
+  perl -0pi -e "s/MARKETING_VERSION: \"[^\"]*\"/MARKETING_VERSION: \"$VERSION\"/; s/CURRENT_PROJECT_VERSION: \"[^\"]*\"/CURRENT_PROJECT_VERSION: \"$VERSION\"/" project.yml
+  echo "Version raised to $VERSION"
+fi
 APP_NAME="levelUpYourLife"
-DMG="dist/levelUpYourLife-${VERSION}.dmg"
+DMG_NAME="levelUpYourLife-v${VERSION}.dmg"
+DMG="dist/$DMG_NAME"
 
 xcodegen generate >/dev/null
 xcodebuild -project LevelUpYourLife.xcodeproj -scheme LevelUpYourLife -configuration Release \
@@ -33,12 +43,17 @@ TXT
 
 mkdir -p dist
 rm -f "$DMG"
-hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+hdiutil create -volname "$APP_NAME v$VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
 echo "Created $DMG"
 
-# Copy with a fixed name for the README's download link, plus its checksum.
+# Keep only the newest DMG (and its checksum) in download/, and point the README at it.
 mkdir -p download
-cp "$DMG" download/levelUpYourLife-macOS.dmg
-(cd download && shasum -a 256 levelUpYourLife-macOS.dmg > levelUpYourLife-macOS.dmg.sha256)
-echo "Updated download/levelUpYourLife-macOS.dmg"
+rm -f download/levelUpYourLife-*.dmg download/levelUpYourLife-*.dmg.sha256
+cp "$DMG" "download/$DMG_NAME"
+(cd download && shasum -a 256 "$DMG_NAME" > "$DMG_NAME.sha256")
+SIZE=$(du -k "download/$DMG_NAME" | awk '{printf "%.1f MB", $1/1024}')
+perl -pi -e "s/levelUpYourLife-(macOS|v[0-9.]+)\.dmg/$DMG_NAME/g;
+             s/\(\.dmg, [0-9.]+ MB\)/(.dmg, $SIZE)/;
+             s/^- Version [0-9.]+\./- Version $VERSION./" README.md
+echo "Updated download/$DMG_NAME and the README link"
