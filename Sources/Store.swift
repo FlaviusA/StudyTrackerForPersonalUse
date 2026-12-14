@@ -24,6 +24,8 @@ final class Store: ObservableObject {
     /// Set when total XP goes up, for the "+N XP" toast. Not saved.
     @Published var xpGain: XPGain?
     private var lastXP: Double?
+    /// All-time XP, counted once per save so views (the sidebar level badge) don't recount all the data on every redraw.
+    @Published private(set) var totalXP: Double = 0
 
     /// Called after every save, so notifications can react to new data.
     var onChange: (() -> Void)?
@@ -65,6 +67,7 @@ final class Store: ObservableObject {
             apply(p)
         }
         lastXP = xp().total
+        totalXP = lastXP ?? 0
     }
 
     private func apply(_ p: Payload) {
@@ -115,6 +118,7 @@ final class Store: ObservableObject {
         let now = xp().total
         if let last = lastXP, now - last >= 0.5 { xpGain = XPGain(amount: now - last) }
         lastXP = now
+        if totalXP != now { totalXP = now }
     }
 
     /// Several changes saved once (no in-between saves or XP toasts).

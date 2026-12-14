@@ -19,7 +19,7 @@ struct InfoCard: View {
 struct LevelBadge: View {
     @EnvironmentObject var store: Store
     var body: some View {
-        let total = store.xp().total
+        let total = store.totalXP       // counted once per save, not on every redraw
         let xp = max(total, 0)          // levels start at 0 XP
         let lv = Levels.level(for: xp)
         let lo = Levels.threshold(lv), hi = Levels.threshold(lv + 1)
