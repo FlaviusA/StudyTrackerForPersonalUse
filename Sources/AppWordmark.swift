@@ -20,3 +20,19 @@ struct AppWordmark: View {
         .accessibilityLabel("levelUpYourLife")
     }
 }
+
+/// "v1", "v2", ... from the app's version (MARKETING_VERSION in project.yml), shown above the wordmark.
+struct AppVersionLabel: View {
+    static let text: String = {
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        return "v\(v)"
+    }()
+
+    var body: some View {
+        Text(Self.text)
+            .font(.system(size: 10, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .accessibilityLabel("Version \(Self.text.dropFirst())")
+    }
+}

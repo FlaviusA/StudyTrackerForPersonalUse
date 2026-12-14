@@ -56,7 +56,9 @@ The user gave standing permission for steps 1–4 in this repo (2026-12-14). No 
 
 - The macOS app's version is a whole number: v1, v2, v3 ... It started at **1** on 2026-12-14. It's stored in the macOS target's `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, the first ones in the file. The iPhone target has its own version, which this doesn't touch.
 - Each new DMG gets a new version. `./make-dmg.sh --next` raises it by 1 and then builds. Use plain `./make-dmg.sh` only to rebuild the same version, for example after a failed build.
-- The version goes into the **download only**: the DMG file `levelUpYourLife-v<N>.dmg` and its window name "levelUpYourLife v<N>". It also shows as the app's version in Finder's Get Info. The installed app stays **`levelUpYourLife.app`** so that each update replaces the old one in Applications. Never put the version in `PRODUCT_NAME` or `CFBundleDisplayName` (the user chose this on 2026-12-14).
+- The app always shows its version as "v<N>" just above the levelUpYourLife logo at the foot of the sidebar (`AppVersionLabel` in `Sources/AppWordmark.swift`, used in `ContentView`'s sidebar footer). It reads `CFBundleShortVersionString`, so it follows `MARKETING_VERSION` by itself. Keep it there when changing the sidebar.
+- Don't launch a test build while the installed app is running (`pgrep -lf levelUpYourLife.app`). Both copies share data.json and one can overwrite the other's changes.
+- Apart from that label, the version goes into the **download only**: the DMG file `levelUpYourLife-v<N>.dmg` and its window name "levelUpYourLife v<N>". It also shows as the app's version in Finder's Get Info. The installed app stays **`levelUpYourLife.app`** so that each update replaces the old one in Applications. Never put the version in `PRODUCT_NAME` or `CFBundleDisplayName` (the user chose this on 2026-12-14).
 
 ## Release DMG
 

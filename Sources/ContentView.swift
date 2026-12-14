@@ -120,6 +120,7 @@ struct ContentView: View {
             .safeAreaInset(edge: .bottom) {
                 // App name and signature at the foot of the sidebar; never block clicks.
                 VStack(spacing: 6) {
+                    AppVersionLabel()
                     AppWordmark()
                     Image("Signature")
                         .renderingMode(.template)
