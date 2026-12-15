@@ -122,6 +122,56 @@ extension Store {
         syncTaskToReminders(id, onError: onError)
     }
 
+    /// Saves an edited task's title, subject and deadline. A repeating task's series restarts from the new
+    /// deadline; its reminder, a linked calendar event and a running time-box alert are updated too.
+    @MainActor
+    func updateTask(_ id: UUID, title: String, subject: String, deadline: Date, onError: ((String) -> Void)? = nil) {
+        guard let i = tasks.firstIndex(where: { $0.id == id }) else { return }
+        let old = tasks[i]
+        var t = old
+        t.title = title
+        t.subject = subject
+        t.deadline = deadline
+        let cal = Calendar.current
+        let moved = old.deadline != deadline
+        // Only a new day restarts the series; a new time keeps rules like "the 31st of every month" intact
+        // (the next one takes its time of day from the deadline anyway).
+        if t.recurrence != nil, !cal.isDate(old.deadline, inSameDayAs: deadline) {
+            t.recurrence?.seriesStart = deadline
+            // An end date before the new deadline would end the series right away.
+            if let until = t.recurrence?.until, cal.startOfDay(for: until) < cal.startOfDay(for: deadline) {
+                t.recurrence?.until = deadline
+            }
+        }
+        guard t != old else { return }
+        tasks[i] = t
+
+        // Keep an event created together with this task in step (the calendar does the same the other way).
+        if !t.done, let ei = events.firstIndex(where: { $0.taskID == id }) {
+            var e = events[ei]
+            e.title = title
+            if moved {
+                let length = e.end.map { $0.timeIntervalSince(e.start) }
+                e.start = e.allDay ? cal.startOfDay(for: deadline) : deadline
+                if let length { e.end = e.start.addingTimeInterval(length) }
+                if e.recurrence != nil, !cal.isDate(events[ei].start, inSameDayAs: e.start) {
+                    e.recurrence?.seriesStart = e.start
+                    if let until = e.recurrence?.until, cal.startOfDay(for: until) < cal.startOfDay(for: e.start) {
+                        e.recurrence?.until = e.start
+                    }
+                }
+            }
+            if e != events[ei] {
+                events[ei] = e
+                syncEventToReminders(e.id, onError: onError)
+            }
+        }
+
+        syncTaskToReminders(id, onError: onError)
+        // The time-box alert carries the title, so reschedule it while the timer runs.
+        if t.startedAt != nil, old.title != title { setEstimate(id, t.estimate) }
+    }
+
     @MainActor
     func removeReminder(_ reminderID: String?) {
         guard let reminderID else { return }

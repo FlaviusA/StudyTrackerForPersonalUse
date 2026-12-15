@@ -12,6 +12,7 @@ struct TasksView: View {
 
     @AppStorage("sort.tasks") private var sort: ListSort = .date
     @State private var reminderMessage: String?
+    @State private var editing: TaskItem?
 
     private func sorted(_ list: [TaskItem], newestFirst: Bool) -> [TaskItem] {
         switch sort {
@@ -50,6 +51,12 @@ struct TasksView: View {
             Button("OK", role: .cancel) {}
         }
         .toolbar { ToolbarItem { SortMenu(sort: $sort, dateLabel: "Deadline", nameLabel: "Title") } }
+        .sheet(item: $editing) { t in
+            TaskSheet(task: t, subjects: store.knownSubjects,
+                      linkedEvent: !t.done && store.events.contains { $0.taskID == t.id }) { title, subject, deadline in
+                store.updateTask(t.id, title: title, subject: subject, deadline: deadline) { reminderMessage = $0 }
+            }
+        }
     }
 
     private var form: some View {
@@ -216,6 +223,8 @@ struct TasksView: View {
                 if let rec = t.recurrence { RepeatBadge(recurrence: rec) }
                 timeLine(t)
             }
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { editing = t }
             Spacer()
             if !t.done {
                 Button { t.startedAt == nil ? store.startTask(t.id) : store.stopTask(t.id) } label: {
@@ -229,6 +238,9 @@ struct TasksView: View {
                 repeatMenu(t)
             }
             Text(st.0).font(.caption).foregroundStyle(st.1)
+            Button { editing = t } label: { Image(systemName: "pencil") }
+                .buttonStyle(.borderless)
+                .help("Edit task, subject and deadline")
             Button { store.syncTaskToReminders(t.id, create: true) { reminderMessage = $0 } } label: {
                 Image(systemName: t.reminderID != nil ? "bell.fill" : "bell")
                     .foregroundStyle(t.reminderID != nil ? Color.green : Color.primary)
@@ -242,5 +254,68 @@ struct TasksView: View {
                 store.deleteTask(t.id)
             } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
         }
+        .contextMenu { Button("Edit…") { editing = t } }
+    }
+}
+
+/// Edits a task's text, subject and deadline.
+struct TaskSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let task: TaskItem
+    var subjects: [String]
+    var linkedEvent: Bool
+    var onSave: (_ title: String, _ subject: String, _ deadline: Date) -> Void
+
+    @State private var title: String
+    @State private var subject: String
+    @State private var deadline: Date
+
+    init(task: TaskItem, subjects: [String], linkedEvent: Bool, onSave: @escaping (String, String, Date) -> Void) {
+        self.task = task
+        self.subjects = subjects
+        self.linkedEvent = linkedEvent
+        self.onSave = onSave
+        _title = State(initialValue: task.title)
+        _subject = State(initialValue: task.subject)
+        _deadline = State(initialValue: task.deadline)
+    }
+
+    private var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Edit task").font(.title2.bold())
+            TextField("Task (e.g. Finish essay)", text: $title).textFieldStyle(.roundedBorder)
+            HStack {
+                TextField("Subject (optional)", text: $subject).textFieldStyle(.roundedBorder)
+                if !subjects.isEmpty {
+                    Menu {
+                        ForEach(subjects, id: \.self) { s in Button(s) { subject = s } }
+                    } label: { Image(systemName: "list.bullet") }
+                    .menuStyle(.borderlessButton).frame(width: 30)
+                    .help("Pick a subject you already use")
+                }
+            }
+            DatePicker("Deadline", selection: $deadline, displayedComponents: [.date, .hourAndMinute]).fixedSize()
+            if task.recurrence != nil && deadline != task.deadline {
+                Text("The repeat continues from the new deadline.").font(.caption).foregroundStyle(.secondary)
+            }
+            if linkedEvent {
+                Label("The linked calendar event is updated too", systemImage: "link").font(.caption).foregroundStyle(.secondary)
+            }
+            if task.reminderID != nil {
+                Label("In Reminders – changes update the reminder", systemImage: "bell.fill").font(.caption).foregroundStyle(.green)
+            }
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Save") {
+                    onSave(trimmedTitle, subject.trimmingCharacters(in: .whitespacesAndNewlines), deadline)
+                    dismiss()
+                }
+                .buttonStyle(.borderedProminent).keyboardShortcut(.return).disabled(trimmedTitle.isEmpty)
+            }
+        }
+        .padding(20).frame(width: 460)
     }
 }

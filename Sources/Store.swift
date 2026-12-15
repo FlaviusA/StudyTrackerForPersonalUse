@@ -135,6 +135,8 @@ final class Store: ObservableObject {
         batch {
             if t.done { bankedXP.append(BankedXP(date: t.deadline, amount: 5, reason: "Task: \(t.title)")) }
             tasks.removeAll { $0.id == id }
+            // Events made together with the task would otherwise still say they're linked to it.
+            for j in events.indices where events[j].taskID == id { events[j].taskID = nil }
         }
     }
 
