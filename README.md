@@ -5,10 +5,10 @@ Free, no account needed, and your data stays on your Mac.
 
 ## ⬇️ Download (no Xcode needed)
 
-**[Download levelUpYourLife for macOS (.dmg, 4.6 MB)](https://github.com/FlaviusA/StudyTrackerForPersonalUse/raw/main/download/levelUpYourLife-v4.dmg)**
+**[Download levelUpYourLife for macOS (.dmg, 4.6 MB)](https://github.com/FlaviusA/StudyTrackerForPersonalUse/raw/main/download/levelUpYourLife-v5.dmg)**
 
 - Requires **macOS 14 (Sonoma) or newer**. Works on Apple Silicon and Intel Macs.
-- Version 4. The iPhone app isn't included in the download (it has to be built from Xcode, see below).
+- Version 5. The iPhone app isn't included in the download (it has to be built from Xcode, see below).
 
 **Install**
 1. Open the downloaded `.dmg` and drag **levelUpYourLife** onto the **Applications** folder.
@@ -18,7 +18,7 @@ Free, no account needed, and your data stays on your Mac.
 
 **Update to a new version** – run `./update-app.command` from this repo (or double-click it in Finder). It asks whether to install from the repo's `download/` folder or from GitHub, checks the DMG's checksum, quits the app, replaces it in Applications and opens the new version. Your data isn't touched. Skip the question with `--local` or `--github`. Add `--force` to reinstall the same version.
 
-**Optional: check the download** – in Terminal, run `shasum -a 256 ~/Downloads/levelUpYourLife-v4.dmg` and compare the result with [levelUpYourLife-v4.dmg.sha256](download/levelUpYourLife-v4.dmg.sha256).
+**Optional: check the download** – in Terminal, run `shasum -a 256 ~/Downloads/levelUpYourLife-v5.dmg` and compare the result with [levelUpYourLife-v5.dmg.sha256](download/levelUpYourLife-v5.dmg.sha256).
 
 ## Study
 - **Study Log** – log sessions with subject, start time and duration; edit, sort, group by day or subject.
