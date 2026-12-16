@@ -16,7 +16,7 @@ struct PomodoroView: View {
     private var timerColumn: some View {
         VStack(spacing: 22) {
             Text(pomo.phase.rawValue).font(.title2.bold()).foregroundStyle(pomo.phase.color)
-            PomodoroRing(clock: pomo.clock, phase: pomo.phase, total: pomo.duration(pomo.phase))
+            PomodoroRing(clock: pomo.clock, phase: pomo.phase, total: pomo.phaseTotal)
                 .frame(width: 260, height: 260)
 
             HStack(spacing: 12) {
@@ -29,6 +29,13 @@ struct PomodoroView: View {
                     .controlSize(.large)
                 Button { pomo.skip() } label: { Label("Skip", systemImage: "forward.end.fill") }
                     .controlSize(.large)
+            }
+
+            if pomo.phase == .focus {
+                LogSoFarButton(pomo: pomo, clock: pomo.clock).controlSize(.large)
+            }
+            if let msg = pomo.lastLogged {
+                Label(msg, systemImage: "checkmark.circle.fill").font(.callout).foregroundStyle(.green)
             }
 
             if pomo.ringing {
@@ -119,6 +126,21 @@ struct PomodoroView: View {
 
 /// The ring and the time left. Its own view observing only the clock, so the once-a-second tick redraws
 /// just this and not the rest of the Pomodoro screen.
+/// "Log 18m 32s": ends the focus session early and logs what's done. Watches the clock so the time stays current.
+struct LogSoFarButton: View {
+    @ObservedObject var pomo: PomodoroModel
+    @ObservedObject var clock: PomodoroClock
+
+    var body: some View {
+        let done = max(Int(pomo.phaseTotal - clock.remaining), 0)
+        Button { pomo.logFocusSoFar() } label: {
+            Label(done > 0 ? "Log \(formatDuration(done)) & stop" : "Log time so far", systemImage: "square.and.arrow.down")
+        }
+        .disabled(done == 0)
+        .help("Stop now and add the focus time you've done to the Study Log under the subject below. It doesn't count as a finished session.")
+    }
+}
+
 struct PomodoroRing: View {
     @ObservedObject var clock: PomodoroClock
     let phase: PomodoroPhase

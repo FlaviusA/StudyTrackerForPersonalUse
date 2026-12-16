@@ -16,7 +16,7 @@ struct MenuBarLabel: View {
     var body: some View {
         if pomo.ringing {
             Image(systemName: "bell.and.waves.left.and.right.fill")
-        } else if pomo.running || clock.remaining < pomo.duration(pomo.phase) {
+        } else if pomo.running || clock.remaining < pomo.phaseTotal {
             Text("\(pomo.phase == .focus ? "◉" : "☕︎") \(clock.text)").monospacedDigit()
         } else {
             Image(systemName: "timer")
@@ -31,7 +31,7 @@ struct MenuBarTimerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(pomo.phase.rawValue).font(.headline).foregroundStyle(pomo.phase.color)
-            MenuBarCountdown(clock: pomo.clock, phase: pomo.phase, total: pomo.duration(pomo.phase))
+            MenuBarCountdown(clock: pomo.clock, phase: pomo.phase, total: pomo.phaseTotal)
             if pomo.logToStudy {
                 Text("Logs to: \(pomo.subject.isEmpty ? "Focus session" : pomo.subject)")
                     .font(.caption).foregroundStyle(.secondary)
@@ -45,6 +45,12 @@ struct MenuBarTimerView: View {
                     .buttonStyle(.borderedProminent)
                 Button("Reset") { pomo.reset() }
                 Button("Skip") { pomo.skip() }
+            }
+            if pomo.phase == .focus {
+                LogSoFarButton(pomo: pomo, clock: pomo.clock)
+            }
+            if let msg = pomo.lastLogged {
+                Text(msg).font(.caption).foregroundStyle(.green)
             }
             Divider()
             Button("Open levelUpYourLife") {

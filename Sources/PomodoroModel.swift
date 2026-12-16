@@ -89,7 +89,12 @@ final class PomodoroModel: ObservableObject {
         set { clock.remaining = newValue }
     }
     @Published var running = false
+    /// Length of the current phase, fixed when it begins: changing a duration mid-session applies from
+    /// the next session, so the ring and the logged time stay right.
+    @Published private(set) var phaseTotal: TimeInterval = 25 * 60
     @Published var completedFocus = 0
+    /// "Logged 18m 32s to Maths" after time was logged early; cleared when the timer starts again.
+    @Published var lastLogged: String?
 
     @Published var focusSec: Int { didSet { defaults.set(focusSec, forKey: "pomo.focusSec"); refresh() } }
     @Published var shortSec: Int { didSet { defaults.set(shortSec, forKey: "pomo.shortSec"); refresh() } }
@@ -141,7 +146,7 @@ final class PomodoroModel: ObservableObject {
            let list = try? JSONDecoder().decode([CustomSound].self, from: data) {
             customSounds = list
         } else { customSounds = [] }
-        remaining = TimeInterval(max(focusSec, 1))
+        resetPhase()
     }
 
     func duration(_ p: PomodoroPhase) -> TimeInterval {
@@ -152,12 +157,19 @@ final class PomodoroModel: ObservableObject {
         }
     }
 
-    private func refresh() { if !running { remaining = duration(phase) } }
+    /// A new duration shows straight away on an untouched timer; a started or paused session keeps its time.
+    private func refresh() { if !running && remaining == phaseTotal { resetPhase() } }
+
+    private func resetPhase() {
+        phaseTotal = duration(phase)
+        remaining = phaseTotal
+    }
 
     // MARK: controls
     /// Start from the UI: also silences a ringing alarm.
     func start() {
         stopSound()
+        lastLogged = nil
         begin()
     }
 
@@ -189,7 +201,7 @@ final class PomodoroModel: ObservableObject {
         stopSound()
         stopTimer()
         Notifier.shared.cancelPomodoro()
-        remaining = duration(phase)
+        resetPhase()
     }
 
     func skip() {
@@ -197,6 +209,37 @@ final class PomodoroModel: ObservableObject {
         stopTimer()
         Notifier.shared.cancelPomodoro()
         advance(logging: false)
+    }
+
+    /// Focus time done so far in the current focus phase, to the second (0 during a break).
+    var focusDone: Int {
+        guard phase == .focus else { return 0 }
+        let left = endDate.map { max(0, $0.timeIntervalSinceNow) } ?? remaining
+        return max(Int(phaseTotal - left), 0)
+    }
+
+    /// Ends the focus session early and logs the time done so far to the Study Log (even with
+    /// "Log finished focus sessions" off, since you asked for it). It isn't counted as a finished
+    /// pomodoro; the timer goes back to a full focus session.
+    func logFocusSoFar() {
+        let done = focusDone
+        guard done > 0 else { return }
+        stopSound()
+        stopTimer()
+        Notifier.shared.cancelPomodoro()
+        let name = logSession(seconds: done)
+        lastLogged = "Logged \(formatDuration(done)) to \(name)"
+        resetPhase()
+    }
+
+    /// Adds a focus session that ended now to the Study Log; returns the subject it went under.
+    @discardableResult
+    private func logSession(seconds: Int) -> String {
+        let trimmed = subject.trimmingCharacters(in: .whitespaces)
+        let name = trimmed.isEmpty ? "Focus session" : trimmed
+        store?.sessions.append(StudySession(date: Date().addingTimeInterval(-TimeInterval(seconds)),
+                                            subject: name, seconds: seconds, notes: "Pomodoro"))
+        return name
     }
 
     private func stopTimer() {
@@ -228,18 +271,13 @@ final class PomodoroModel: ObservableObject {
         if phase == .focus {
             if logging {
                 completedFocus += 1
-                if logToStudy, let store {
-                    let name = subject.trimmingCharacters(in: .whitespaces)
-                    store.sessions.append(StudySession(date: Date().addingTimeInterval(-TimeInterval(focusSec)),
-                                                       subject: name.isEmpty ? "Focus session" : name,
-                                                       seconds: focusSec, notes: "Pomodoro"))
-                }
+                if logToStudy { logSession(seconds: Int(phaseTotal)) }
             }
             phase = logging && completedFocus % max(cycles, 1) == 0 ? .longBreak : .shortBreak
         } else {
             phase = .focus
         }
-        remaining = duration(phase)
+        resetPhase()
     }
 
     // MARK: sounds
